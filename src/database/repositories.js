@@ -13,6 +13,11 @@ export function createRepositories(store) {
       return store.selectOne('articles', { url });
     },
 
+    async findBySourceCanonical(sourceId, canonicalUrl) {
+      if (!sourceId || !canonicalUrl) return null;
+      return store.selectOne('articles', { source_id: sourceId, canonical_url: canonicalUrl });
+    },
+
     async findById(id) {
       return store.selectOne('articles', { id: Number(id) });
     },
@@ -20,7 +25,11 @@ export function createRepositories(store) {
     async upsert(input) {
       const url = input.url;
       if (!url) throw new Error('articles.upsert: url wajib ada');
-      const existing = await store.selectOne('articles', { url });
+      const canonicalUrl = input.canonical_url || url;
+      const sourceId = input.source_id || 'nuonline';
+      const existing =
+        (await articles.findBySourceCanonical(sourceId, canonicalUrl)) ||
+        (await store.selectOne('articles', { url }));
       const nowIso = new Date().toISOString();
       const patch = {
         title: input.title,
@@ -37,6 +46,11 @@ export function createRepositories(store) {
         khutbah_2: input.khutbah_2 ?? null,
         image_url: input.image_url ?? null,
         source: input.source || 'NU Online',
+        source_id: sourceId,
+        external_id: input.external_id ?? null,
+        canonical_url: canonicalUrl,
+        dedupe_key: input.dedupe_key ?? null,
+        content_policy: input.content_policy || (input.content ? 'full_text_allowed' : 'metadata_only'),
         content_hash: input.content_hash ?? null,
         status: input.status || 'active',
         last_synced_at: input.last_synced_at ?? nowIso,
@@ -46,7 +60,14 @@ export function createRepositories(store) {
         const row = await store.insert('articles', patch);
         return { article: row, inserted: true, updated: false };
       }
-      if (existing.content_hash !== patch.content_hash) {
+      const metadataChanged =
+        existing.source_id !== patch.source_id ||
+        existing.external_id !== patch.external_id ||
+        existing.canonical_url !== patch.canonical_url ||
+        existing.dedupe_key !== patch.dedupe_key ||
+        existing.content_policy !== patch.content_policy ||
+        existing.source !== patch.source;
+      if (existing.content_hash !== patch.content_hash || metadataChanged) {
         const rows = await store.update('articles', { id: existing.id }, patch);
         return { article: rows[0] ?? existing, inserted: false, updated: true };
       }
@@ -70,6 +91,33 @@ export function createRepositories(store) {
 
     async count(filters = {}) {
       return store.count('articles', filters);
+    },
+  };
+
+  const sources = {
+    async upsert(input) {
+      const nowIso = new Date().toISOString();
+      const patch = {
+        name: input.name,
+        base_url: input.base_url || input.baseUrl,
+        content_policy: input.content_policy || input.contentPolicy || 'metadata_only',
+        enabled: input.enabled === false || input.enabled === 0 ? 0 : 1,
+        updated_at: nowIso,
+      };
+      const existing = await store.selectOne('sources', { id: input.id });
+      if (!existing) {
+        return store.insert('sources', { id: input.id, ...patch, created_at: nowIso });
+      }
+      const rows = await store.update('sources', { id: input.id }, patch);
+      return rows[0] ?? existing;
+    },
+    async list() {
+      return store.select('sources', { order: { column: 'name', ascending: true } });
+    },
+    async touch(id, at = new Date().toISOString()) {
+      if (!id) return null;
+      const rows = await store.update('sources', { id }, { last_synced_at: at, updated_at: at });
+      return rows[0] || null;
     },
   };
 
@@ -203,8 +251,12 @@ export function createRepositories(store) {
   };
 
   const syncLogs = {
-    async start() {
-      return store.insert('sync_logs', { started_at: new Date().toISOString(), status: 'running' });
+    async start(sourceId = null) {
+      return store.insert('sync_logs', {
+        started_at: new Date().toISOString(),
+        status: 'running',
+        source_id: sourceId,
+      });
     },
     async finish(id, patch) {
       const rows = await store.update('sync_logs', { id: Number(id) }, {
@@ -229,5 +281,5 @@ export function createRepositories(store) {
     },
   };
 
-  return { store, articles, users, favorites, history, searchLogs, syncLogs };
+  return { store, articles, sources, users, favorites, history, searchLogs, syncLogs };
 }

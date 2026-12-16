@@ -1,7 +1,7 @@
 # Bot Khutbah Jumat (Telegram)
 
 Bot Telegram untuk **mencari, membaca, dan mengekspor (PDF)** materi khutbah
-Jumat dari **NU Online**. Dibangun dengan Node.js (ESM), database **SQLite
+Jumat dari **NU Online** dan **Muhammadiyah** (metadata-only). Dibangun dengan Node.js (ESM), database **SQLite
 lokal**, dan **Telegram Long Polling** — tanpa VPS, webhook, domain, server
 publik, atau layanan database cloud. Development di Linux, production di
 **Android + Termux**.
@@ -19,7 +19,7 @@ publik, atau layanan database cloud. Development di Linux, production di
 ## Tujuan
 
 Memudahkan pengguna menemukan materi khutbah Jumat berdasarkan tema, tanpa
-mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online).
+mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muhammadiyah).
 
 ## Fitur
 
@@ -30,8 +30,10 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online).
 - Pembaca artikel (metadata, isi, sumber, URL asli) + **pemecahan pesan panjang**.
 - **Khutbah terbaru** (urut `published_at`).
 - **Favorit** (tambah/hapus/daftar) dan **Riwayat** (50 terakhir per pengguna).
-- **PDF** A4 (Unicode + Arab + harakat) — opsional via `FULL_CONTENT_ENABLED`.
-- **Scraper** NU Online terjadwal (default 6 jam) + sinkronisasi manual.
+- **PDF** A4 (Unicode + Arab + harakat) — hanya artikel `full_text_allowed`
+  (NU Online bila diizinkan; Muhammadiyah tidak pernah).
+- **Scraper multi-sumber** terjadwal (default 6 jam): NU Online +
+  Muhammadiyah metadata-only, berurutan per sumber, robots per domain.
 - **Admin** (`/status`, `/stat`, `/sync`, `/admin`) untuk owner.
 - Error handling, retry/backoff, robots.txt, rate limit.
 
@@ -40,7 +42,7 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online).
 ```
 Telegram  ⇄  Telegraf (Long Polling)  ⇄  Node.js  ⇄  SQLite (data/khutbah.db)
                                              │
-NU Online → Scraper → SQLite articles        │
+NU Online/Muhammadiyah → Adapter → SQLite articles        │
 Scheduler → Scraper → SQLite                 │
 SQLite articles.content → PDF → Telegram      │
 ```
@@ -78,7 +80,9 @@ npm start         # jalankan bot
 | `TELEGRAM_BOT_TOKEN` | ya | Token bot (rahasia) |
 | `TELEGRAM_USER_ID` | ya | ID Telegram owner/admin (non-rahasia, numerik) |
 | `SQLITE_DB_PATH` | tidak | Path database (default `data/khutbah.db`) |
-| `FULL_CONTENT_ENABLED` | tidak | `false` default (mode aman) |
+| `SOURCES_ENABLED` | tidak | Default `nuonline,muhammadiyah` |
+| `FULL_CONTENT_ENABLED` | tidak | `false` default; hanya membuka NU Online |
+| `FULL_CONTENT_SOURCES` | tidak | Sumber eligible isi penuh; Muhammadiyah tetap metadata-only |
 | `SCRAPE_INTERVAL_HOURS`, `MAX_SEARCH_RESULTS`, `MAX_HISTORY`, `SCRAPER_*` | tidak | Tuning |
 
 Validasi tanpa menampilkan nilai: `npm run check:env`.
@@ -88,9 +92,10 @@ digunakan** (diabaikan bila masih ada di `.env`).
 
 ## Database (SQLite)
 
-Schema kanonik: `src/database/schema.sql` (idempoten; 6 tabel, indeks, UNIQUE,
-FK, CHECK). Tabel: `articles`, `users`, `favorites`, `history`, `search_logs`,
-`sync_logs`.
+Schema kanonik: `src/database/schema.sql` (idempoten; 7 tabel, indeks, UNIQUE,
+FK, CHECK). Tabel: `sources`, `articles`, `users`, `favorites`, `history`,
+`search_logs`, `sync_logs`. Migrasi multi-sumber aditif: lihat
+[`docs/MULTI_SOURCE.md`](docs/MULTI_SOURCE.md).
 
 ```bash
 npm run db:init      # buat/menyiapkan database (aman dijalankan berulang)
@@ -115,16 +120,19 @@ bot berjalan, gunakan `sqlite3 data/khutbah.db ".backup backup/khutbah.db"`
 ## Scraper
 
 ```bash
-npm run sync               # sinkronisasi manual (halaman terbaru saja, cepat)
+npm run sync               # semua sumber aktif (berurutan)
+npm run sync -- muhammadiyah # satu sumber metadata-only
 npm run sync:full          # indeks penuh: seluruh halaman listing + semua artikel
 npm run sync:full -- --max=300   # batasi jumlah artikel (uji coba)
 npm run sync:full -- --refresh   # paksa ambil ulang walau sudah tersimpan
 npm run smoke:scraper      # live smoke terbatas (1 halaman, 2 artikel) + cleanup
 ```
 
-Alur: listing → discovery URL → article scraper → normalizer → validator →
-dedup/upsert → `articles`. Hanya dari `islam.nu.or.id/khutbah/`, dengan robots,
-rate limit, timeout, retry terbatas, dan batas crawling.
+Alur: listing → discovery URL → adapter sumber → validator → dedup/upsert →
+`articles`. NU Online dari `islam.nu.or.id/khutbah/`; Muhammadiyah dari arsip
+tag khutbah yang difilter khusus Jumat dan hanya menyimpan metadata +
+cuplikan maks 400 karakter + tautan asli. Semua sumber menghormati robots,
+rate limit, timeout, retry terbatas, dan batas crawling per sumber.
 
 ### Mengisi database dari nol (indeks penuh)
 
@@ -146,15 +154,15 @@ hemat — halaman listing selalu urut terbaru, sehingga artikel baru tetap terja
 - Search membaca **database** (bukan scraping saat user mencari).
 - `/search` → ketik tema → hasil + inline keyboard (nomor, next/prev).
 - Menekan nomor membuka **Article Viewer** (data dari DB).
-- `FULL_CONTENT_ENABLED=true` → viewer memakai `articles.content` penuh;
-  `false` → cuplikan + tautan.
+- Artikel `full_text_allowed` → viewer memakai `articles.content` penuh;
+  artikel `metadata_only` (termasuk semua Muhammadiyah) → cuplikan + tautan.
 
 ## PDF
 
 PDF dibuat dari data DB (tanpa scraping ulang): A4, font Noto Naskh Arabic
 (Latin + Arab + harakat). Alur: article → generate → file sementara → Telegram
-`sendDocument` → cleanup. Hanya aktif bila `FULL_CONTENT_ENABLED=true` dan izin
-penggunaan konten sudah dipastikan.
+`sendDocument` → cleanup. Hanya untuk artikel `full_text_allowed` yang punya
+isi penuh dan izin penggunaan kontennya sudah dipastikan.
 
 ## Scheduler
 
@@ -169,7 +177,8 @@ baca/PDF tetap berjalan dari data tersimpan.
 
 ## Admin
 
-Owner (`TELEGRAM_USER_ID`) dapat mengakses `/status`, `/stat`, `/sync`, `/admin`.
+Owner (`TELEGRAM_USER_ID`) dapat mengakses `/status`, `/stat`, `/sync`,
+`/sync nuonline`, `/sync muhammadiyah`, `/admin`.
 `/status` menampilkan **`SQLite OK`** (atau `GAGAL`) untuk status database. User
 biasa ditolak dengan aman. Tidak ada credential yang ditampilkan.
 
@@ -217,7 +226,7 @@ yang perlu dikompilasi** di Termux.
 | `401: Unauthorized` | `TELEGRAM_BOT_TOKEN` salah |
 | Log `409` | token dipakai instance lain — hentikan yang lain |
 | Database error | cek `SQLITE_DB_PATH`; jalankan `npm run db:init` & `npm run db:verify` |
-| NU Online down | sync dilewati; bot tetap jalan |
+| Satu sumber down | sumber lain tetap sync; bot tetap jalan dari data tersimpan |
 | PDF tidak muncul | `FULL_CONTENT_ENABLED` masih `false` |
 
 ## Security

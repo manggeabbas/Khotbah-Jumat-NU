@@ -17,7 +17,7 @@ export function createAdminHandlers({ config, repos, syncService, logger }) {
   const formatList = (items, emptyText) =>
     items.length === 0
       ? emptyText
-      : items.map((r, i) => `${i + 1}. ${r.title || r.username || r.id} — ${r.status || ''}`.trim()).join('\n');
+      : items.map((r, i) => `${i + 1}. ${r.title || r.username || r.id} — ${r.source || r.status || ''}`.trim()).join('\n');
 
   return {
     async menu(ctx) {
@@ -47,6 +47,8 @@ export function createAdminHandlers({ config, repos, syncService, logger }) {
         `Scraper    : ${syncService.running ? 'berjalan' : 'idle'}`,
         `Last sync  : ${lastSync?.finished_at || lastSync?.started_at || '-'}`,
         `Sync status: ${lastSync?.status || '-'}`,
+        `Sync source: ${lastSync?.source_id || '-'}`,
+        `Sumber aktif: ${(config.scraper?.enabledSources || []).map((source) => source.id).join(', ') || '-'}`,
       ].join('\n');
       await respond(ctx, text, { reply_markup: adminKeyboard() });
     },
@@ -71,15 +73,24 @@ export function createAdminHandlers({ config, repos, syncService, logger }) {
       }
     },
 
-    async sync(ctx) {
+    async sync(ctx, sourceId = null) {
       if (!guard(ctx)) return;
       await ackCallback(ctx);
+      const requested = String(sourceId || '').trim().toLowerCase() || null;
+      const enabledIds = (config.scraper?.enabledSources || syncService.sources || []).map((source) => source.id);
+      if (requested && enabledIds.length > 0 && !enabledIds.includes(requested)) {
+        return respond(
+          ctx,
+          `⚠️ Sumber "${requested}" tidak aktif.\n\nSumber aktif: ${enabledIds.join(', ')}\nContoh: /sync muhammadiyah`,
+          { reply_markup: adminKeyboard() },
+        );
+      }
       if (syncService.running) {
         return respond(ctx, '⏳ Sinkronisasi sedang berjalan...', { reply_markup: adminKeyboard() });
       }
       await respond(ctx, '⏳ Sinkronisasi sedang berjalan...', { reply_markup: adminKeyboard() });
       try {
-        const result = await syncService.run({ trigger: 'manual' });
+        const result = await syncService.run({ trigger: 'manual', sourceId: requested });
         await respond(ctx, formatSyncResult(result), { reply_markup: adminKeyboard() });
       } catch (err) {
         logger?.error('[ADMIN] sinkronisasi gagal', err);
@@ -115,7 +126,7 @@ export function createAdminHandlers({ config, repos, syncService, logger }) {
         ? items
             .map(
               (s, i) =>
-                `${i + 1}. ${s.started_at} — ${s.status} (baru:${s.articles_inserted} ubah:${s.articles_updated} gagal:${s.articles_failed})`,
+                `${i + 1}. ${s.started_at} — ${s.source_id || '-'} — ${s.status} (baru:${s.articles_inserted} ubah:${s.articles_updated} gagal:${s.articles_failed})`,
             )
             .join('\n')
         : 'Belum ada log sinkronisasi.';
@@ -126,7 +137,7 @@ export function createAdminHandlers({ config, repos, syncService, logger }) {
       if (!guard(ctx)) return;
       const items = await repos.syncLogs.recentErrors({ limit: 5 });
       const text = items.length
-        ? items.map((s, i) => `${i + 1}. ${s.started_at} — ${s.error_message || 'tanpa pesan'}`).join('\n')
+        ? items.map((s, i) => `${i + 1}. ${s.started_at} — ${s.source_id || '-'} — ${s.error_message || 'tanpa pesan'}`).join('\n')
         : 'Tidak ada error tercatat.';
       await respond(ctx, '📋 ERROR LOG\n\n' + text, { reply_markup: adminKeyboard() });
     },

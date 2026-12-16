@@ -2,6 +2,27 @@
 
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
+## [Unreleased] — Multi-sumber NU Online + Muhammadiyah
+
+### Added
+- Registri sumber terpusat (`nuonline`, `muhammadiyah`) dengan
+  `SOURCES_ENABLED` (default keduanya) dan kebijakan konten per sumber.
+- Adapter Muhammadiyah metadata-only: filter khusus khutbah Jumat,
+  cuplikan maks 400 karakter, atribusi + tautan asli, tanpa isi penuh/PDF.
+- Sync orchestrator berurutan per sumber, robots per domain,
+  `/sync <sumber>`, `npm run sync -- <sumber>`, dan `sync_logs.source_id`.
+- Migrasi SQLite aditif/idempoten: tabel `sources`, kolom multi-sumber
+  `articles`, backfill artikel lama ke NU Online, indeks dedupe/kanonis.
+- Dokumentasi audit dan kebijakan sumber di `docs/MULTI_SOURCE.md`.
+- Test multi-sumber, fixture Muhammadiyah sintetis, dan migrasi DB lama.
+
+### Changed
+- `FULL_CONTENT_ENABLED=true` lama hanya membuka NU Online; Muhammadiyah
+  tetap `metadata_only` walau disebut di `FULL_CONTENT_SOURCES`.
+- Daftar pencarian/terbaru/favorit/riwayat menampilkan label sumber;
+  `/tentang` menyebut sumber aktif.
+- Script `npm test` memakai pola `tests/*.test.js` agar jalan di Node 24.
+
 ## [Unreleased] — Migrasi database Supabase → SQLite
 
 ### Added

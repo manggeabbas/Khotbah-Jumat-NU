@@ -15,7 +15,7 @@ import { loadEnv } from '../loadEnv.js';
 import { initDatabase, summarize } from './init.js';
 import { loadConfig } from '../config.js';
 
-const REQUIRED_TABLES = ['articles', 'users', 'favorites', 'history', 'search_logs', 'sync_logs'];
+const REQUIRED_TABLES = ['sources', 'articles', 'users', 'favorites', 'history', 'search_logs', 'sync_logs'];
 const REQUIRED_INDEXES = [
   'articles_url_key',
   'articles_published_at_idx',
@@ -27,6 +27,10 @@ const REQUIRED_INDEXES = [
   'history_user_idx',
   'search_logs_created_idx',
   'sync_logs_started_idx',
+  'articles_source_canonical_key',
+  'articles_source_external_key',
+  'articles_source_published_idx',
+  'sync_logs_source_started_idx',
 ];
 const REQUIRED_CONSTRAINTS = [
   'articles_status_check',

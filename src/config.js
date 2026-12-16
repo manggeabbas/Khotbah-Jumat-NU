@@ -7,6 +7,7 @@
  */
 
 import { ConfigError } from './utils/errors.js';
+import { parseSourceIdList, resolveSources, SOURCE_BY_ID } from './scraper/sources.js';
 
 const DEFAULTS = Object.freeze({
   MAX_SEARCH_RESULTS: 8,
@@ -14,7 +15,7 @@ const DEFAULTS = Object.freeze({
   SCRAPE_INTERVAL_HOURS: 6,
   SNIPPET_MAX_LENGTH: 400,
   SQLITE_DB_PATH: 'data/khutbah.db',
-  SCRAPER_USER_AGENT: 'KhutbahJumatBot/0.1 (+https://github.com/; contact: developer@example.com)',
+  SCRAPER_USER_AGENT: 'KhotbahJumatBot/0.2 (+https://github.com/manggeabbas/Khotbah-Jumat-NU)',
   SCRAPER_REQUEST_DELAY_MS: 1500,
   SCRAPER_TIMEOUT_MS: 20000,
   SCRAPER_MAX_RETRIES: 3,
@@ -23,11 +24,9 @@ const DEFAULTS = Object.freeze({
   LOG_LEVEL: 'info',
 });
 
-export const SOURCE = Object.freeze({
-  name: 'NU Online',
-  baseUrl: 'https://islam.nu.or.id',
-  listPath: '/khutbah',
-});
+// Kompatibilitas untuk script/test lama. Registri lengkap ada di
+// src/scraper/sources.js dan config.scraper.sources.
+export const SOURCE = SOURCE_BY_ID.nuonline;
 
 const VALID_LOG_LEVELS = new Set(['debug', 'info', 'warn', 'error', 'silent']);
 
@@ -143,6 +142,29 @@ export function loadConfig(env = process.env, { requireSecrets = false } = {}) {
   }
 
   const fullContentEnabled = bool('FULL_CONTENT_ENABLED', false);
+  const enabledSourceIds = parseSourceIdList(get('SOURCES_ENABLED'));
+  const fullContentSourceIds = parseSourceIdList(get('FULL_CONTENT_SOURCES')) || [];
+  const resolvedSources = resolveSources({
+    enabledIds: enabledSourceIds,
+    fullContentEnabled,
+    fullContentSourceIds,
+  });
+  if (resolvedSources.unknownEnabledIds.length > 0) {
+    errors.push(
+      `SOURCES_ENABLED tidak dikenal: ${resolvedSources.unknownEnabledIds.join(', ')} ` +
+        `(pilih: ${Object.keys(SOURCE_BY_ID).join(', ')}).`,
+    );
+  }
+  if (resolvedSources.unknownFullContentIds.length > 0) {
+    errors.push(
+      `FULL_CONTENT_SOURCES tidak dikenal: ${resolvedSources.unknownFullContentIds.join(', ')} ` +
+        `(pilih: ${Object.keys(SOURCE_BY_ID).join(', ')}).`,
+    );
+  }
+  const enabledSources = resolvedSources.sources.filter((source) => source.enabled);
+  if (enabledSources.length === 0) {
+    errors.push('SOURCES_ENABLED harus mengaktifkan minimal satu sumber.');
+  }
 
   const config = {
     env: get('NODE_ENV') || 'development',
@@ -157,7 +179,12 @@ export function loadConfig(env = process.env, { requireSecrets = false } = {}) {
     search: { maxResults: num('MAX_SEARCH_RESULTS', { min: 1 }) },
     history: { max: num('MAX_HISTORY', { min: 1 }) },
     content: {
+      // Legacy: hanya berarti NU Online boleh isi penuh. Sumber lain memakai
+      // contentPolicy masing-masing di config.scraper.sources.
       fullContentEnabled,
+      fullContentSources: resolvedSources.sources
+        .filter((source) => source.contentPolicy === 'full_text_allowed')
+        .map((source) => source.id),
       snippetMaxLength: num('SNIPPET_MAX_LENGTH', { min: 0 }),
     },
     scraper: {
@@ -168,7 +195,9 @@ export function loadConfig(env = process.env, { requireSecrets = false } = {}) {
       maxRetries: num('SCRAPER_MAX_RETRIES', { min: 0 }),
       maxArticles: num('SCRAPER_MAX_ARTICLES', { min: 0 }),
       maxListingPages: num('SCRAPER_MAX_LISTING_PAGES', { min: 1 }),
-      source: SOURCE,
+      source: enabledSources.find((source) => source.id === 'nuonline') || enabledSources[0] || SOURCE,
+      sources: resolvedSources.sources,
+      enabledSources,
     },
     logging: { level: logLevel },
   };

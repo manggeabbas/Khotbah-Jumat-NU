@@ -48,7 +48,7 @@ export function createBot({ config, services, logger }) {
   bot.command('admin', (ctx) => adminHandlers.menu(ctx));
   bot.command('status', (ctx) => adminHandlers.status(ctx));
   bot.command('stat', (ctx) => adminHandlers.stats(ctx));
-  bot.command('sync', (ctx) => adminHandlers.sync(ctx));
+  bot.command('sync', (ctx) => adminHandlers.sync(ctx, ctx.payload || ctx.message?.text?.split(/\s+/)[1] || null));
   bot.command('tentang', (ctx) => startHandlers.about(ctx));
 
   // ---- Menu actions ----

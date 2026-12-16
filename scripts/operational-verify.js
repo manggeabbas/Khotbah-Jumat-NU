@@ -59,7 +59,7 @@ async function main() {
     maxRetries: config.scraper.maxRetries,
     logger,
   });
-  const robots = createRobotsGuard({ baseUrl: config.scraper.source.baseUrl, userAgent: config.scraper.userAgent, fetchClient, logger });
+  const robots = createRobotsGuard({ baseUrl: (config.scraper.sources?.find((source) => source.id === 'nuonline') || config.scraper.source).baseUrl, userAgent: config.scraper.userAgent, fetchClient, logger });
   const scraper = createNuOnlineScraper({ fetchClient, config, logger });
   const syncService = createSyncService({ repos, config, logger, scraper, robots });
   const { bot, handlers } = createBot({

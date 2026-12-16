@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 /**
- * CLI sinkronisasi manual: `npm run sync`
+ * CLI sinkronisasi manual: `npm run sync` atau `npm run sync -- muhammadiyah`
  */
 import { loadConfig } from '../config.js';
 import { loadEnv } from '../loadEnv.js';
 import { createLogger } from '../logger.js';
 import { createDatabase } from '../database/index.js';
-import { createFetchClient } from './fetchClient.js';
-import { createRobotsGuard } from './robots.js';
-import { createNuOnlineScraper } from './nuonline.js';
+import { createEnabledAdapters } from './adapters.js';
 import { createSyncService } from './sync.js';
 
 async function main() {
@@ -24,23 +22,16 @@ async function main() {
     logger.warn('[SYNC] Backend in-memory: data TIDAK akan tersimpan permanen.');
   }
 
-  const fetchClient = createFetchClient({
-    userAgent: config.scraper.userAgent,
-    timeoutMs: config.scraper.timeoutMs,
-    requestDelayMs: config.scraper.requestDelayMs,
-    maxRetries: config.scraper.maxRetries,
-    logger,
-  });
-  const robots = createRobotsGuard({
-    baseUrl: config.scraper.source.baseUrl,
-    userAgent: config.scraper.userAgent,
-    fetchClient,
-    logger,
-  });
-  const scraper = createNuOnlineScraper({ fetchClient, config, logger });
-  const sync = createSyncService({ repos, config, logger, scraper, robots });
+  if (repos.sources?.upsert) {
+    for (const source of config.scraper.sources || []) {
+      try { await repos.sources.upsert(source); } catch { /* registri kode tetap otoritas */ }
+    }
+  }
+  const adapters = createEnabledAdapters({ config, logger });
+  const sync = createSyncService({ repos, config, logger, adapters });
 
-  const result = await sync.run({ trigger: 'cli' });
+  const sourceId = process.argv[2] || null;
+  const result = await sync.run({ trigger: 'cli', sourceId });
   process.stdout.write(JSON.stringify(result, null, 2) + '\n');
 }
 

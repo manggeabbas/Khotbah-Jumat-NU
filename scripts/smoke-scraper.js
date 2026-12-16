@@ -37,7 +37,7 @@ async function main() {
     logger,
   });
   const robots = createRobotsGuard({
-    baseUrl: config.scraper.source.baseUrl,
+    baseUrl: (config.scraper.sources?.find((source) => source.id === 'nuonline') || config.scraper.source).baseUrl,
     userAgent: config.scraper.userAgent,
     fetchClient,
     logger,
@@ -50,7 +50,7 @@ async function main() {
     process.stdout.write(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}\n`);
   };
 
-  const allowed = await robots.allowed(config.scraper.source.listPath);
+  const allowed = await robots.allowed((config.scraper.sources?.find((source) => source.id === 'nuonline') || config.scraper.source).listPath);
   ok('robots.txt mengizinkan /khutbah', allowed);
   if (!allowed) {
     process.exitCode = 1;

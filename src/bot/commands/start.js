@@ -27,7 +27,7 @@ export function createStartHandlers({ config, repos, logger }) {
     },
 
     async about(ctx) {
-      await respond(ctx, aboutText({ fullContentEnabled: config.content.fullContentEnabled }), {
+      await respond(ctx, aboutText({ fullContentEnabled: config.content.fullContentEnabled, sources: config.scraper?.enabledSources || config.scraper?.sources }), {
         reply_markup: backToMenuKeyboard(),
       });
     },

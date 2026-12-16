@@ -7,9 +7,7 @@ import { createDatabase } from './database/index.js';
 import { createSessionStore } from './bot/session.js';
 import { createSearchService } from './search/search.js';
 import { createBot } from './bot/createBot.js';
-import { createFetchClient } from './scraper/fetchClient.js';
-import { createRobotsGuard } from './scraper/robots.js';
-import { createNuOnlineScraper } from './scraper/nuonline.js';
+import { createEnabledAdapters } from './scraper/adapters.js';
 import { createSyncService } from './scraper/sync.js';
 import { createPdfService } from './pdf/generator.js';
 import { createScheduler } from './scheduler/scheduler.js';
@@ -41,22 +39,14 @@ export async function createApp(config, deps = {}) {
   const session = createSessionStore();
   const searchService = createSearchService({ repos, config, logger });
 
-  // --- Scraper & sync ---
-  const fetchClient = createFetchClient({
-    userAgent: config.scraper.userAgent,
-    timeoutMs: config.scraper.timeoutMs,
-    requestDelayMs: config.scraper.requestDelayMs,
-    maxRetries: config.scraper.maxRetries,
-    logger,
-  });
-  const robots = createRobotsGuard({
-    baseUrl: config.scraper.source.baseUrl,
-    userAgent: config.scraper.userAgent,
-    fetchClient,
-    logger,
-  });
-  const scraper = createNuOnlineScraper({ fetchClient, config, logger });
-  const syncService = createSyncService({ repos, config, logger, scraper, robots });
+  // --- Scraper & sync multi-sumber ---
+  if (repos.sources?.upsert) {
+    for (const source of config.scraper.sources || []) {
+      try { await repos.sources.upsert(source); } catch { /* registri kode tetap otoritas */ }
+    }
+  }
+  const adapters = createEnabledAdapters({ config, logger });
+  const syncService = createSyncService({ repos, config, logger, adapters });
 
   // --- PDF ---
   const pdfService = deps.pdfService || createPdfService({ config, logger });

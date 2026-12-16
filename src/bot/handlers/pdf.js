@@ -1,7 +1,7 @@
 /**
- * Ekspor PDF (hanya aktif bila FULL_CONTENT_ENABLED=true).
+ * Ekspor PDF hanya untuk artikel full_text_allowed yang punya isi penuh.
  */
-import { ERRORS } from '../messages.js';
+import { ERRORS, canShowFullContent, sourceLabel } from '../messages.js';
 import { backToMenuKeyboard } from '../keyboards/keyboards.js';
 import { respond, ackCallback } from '../context.js';
 import { sendDocumentViaFetch } from '../upload.js';
@@ -26,27 +26,19 @@ async function deleteStatusMessage(ctx, messageId, logger) {
 export function createPdfHandlers({ config, repos, pdfService, logger, uploadDocument }) {
   const upload =
     uploadDocument ||
-    ((ctx, file) =>
+    ((ctx, file, article) =>
       sendDocumentViaFetch({
         token: config.telegram.token,
         chatId: ctx.chat.id,
         filePath: file.path,
         filename: file.filename,
-        caption: '🕌 Khutbah Jumat (PDF) — Sumber: NU Online',
+        caption: `🕌 Khutbah Jumat (PDF) — Sumber: ${sourceLabel(article)}`,
       }));
 
   return {
     async export(ctx, articleId) {
       await ackCallback(ctx);
 
-      if (!config.content.fullContentEnabled) {
-        return respond(
-          ctx,
-          '⚠️ Ekspor PDF dinonaktifkan.\n\n' +
-            'Aktifkan FULL_CONTENT_ENABLED=true hanya setelah izin penggunaan konten dipastikan.',
-          { reply_markup: backToMenuKeyboard() },
-        );
-      }
       if (!pdfService) return respond(ctx, ERRORS.pdf, { reply_markup: backToMenuKeyboard() });
 
       let article;
@@ -56,7 +48,16 @@ export function createPdfHandlers({ config, repos, pdfService, logger, uploadDoc
         logger?.error('[PDF] gagal memuat artikel', err);
         return respond(ctx, ERRORS.database);
       }
-      if (!article || !article.content) return respond(ctx, ERRORS.notFound, { reply_markup: backToMenuKeyboard() });
+      if (!article) return respond(ctx, ERRORS.notFound, { reply_markup: backToMenuKeyboard() });
+      if (!canShowFullContent(article, { fullContentEnabled: config.content?.fullContentEnabled, fullContentSources: config.content?.fullContentSources })) {
+        return respond(
+          ctx,
+          '⚠️ Ekspor PDF tidak tersedia untuk artikel ini.\n\n' +
+            `Artikel dari ${sourceLabel(article)} ditampilkan sebagai metadata dan cuplikan. ` +
+            'Silakan buka artikel asli untuk naskah lengkap.',
+          { reply_markup: backToMenuKeyboard() },
+        );
+      }
 
       // Pesan status hanya sementara: dihapus lagi setelah PDF terkirim / gagal.
       const statusMsg = await ctx.reply('⏳ Sedang menyiapkan PDF...');
@@ -64,7 +65,7 @@ export function createPdfHandlers({ config, repos, pdfService, logger, uploadDoc
       let file = null;
       try {
         file = await pdfService.generate(article);
-        await upload(ctx, file);
+        await upload(ctx, file, article);
       } catch (err) {
         logger?.error('[PDF] gagal membuat/mengirim', err);
         return respond(ctx, ERRORS.pdf, { reply_markup: backToMenuKeyboard() });

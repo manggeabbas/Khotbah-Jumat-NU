@@ -1,7 +1,7 @@
 {
   "name": "khutbah-bot",
   "version": "0.1.0",
-  "description": "Bot Khutbah Jumat Telegram — cari, baca, dan ekspor materi khutbah dari NU Online",
+  "description": "Bot Khutbah Jumat Telegram — cari materi khutbah dari NU Online dan Muhammadiyah (metadata-only)",
   "type": "module",
   "main": "src/index.js",
   "engines": {
@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test tests/",
+    "test": "node --test tests/*.test.js",
     "lint": "node scripts/lint.js",
     "check:env": "node src/checkEnv.js",
     "sync": "node src/scraper/cli-sync.js",
@@ -26,7 +26,8 @@
     "bot",
     "khutbah",
     "nu-online",
-    "termux"
+    "termux",
+    "muhammadiyah"
   ],
   "license": "MIT",
   "dependencies": {

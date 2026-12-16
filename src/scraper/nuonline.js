@@ -1,14 +1,18 @@
 /**
  * Orchestrator sumber NU Online: discovery URL + pengambilan artikel.
  */
-import { parseListing, parseArticle, normalizeUrl } from './parser.js';
+import { parseListing, parseArticle, normalizeUrl, isAllowedArticleUrl } from './parser.js';
+import { SOURCE_BY_ID } from './sources.js';
 
 /**
  * @param {{ fetchClient: object, config: object, logger?: object }} deps
  */
-export function createNuOnlineScraper({ fetchClient, config, logger }) {
-  const base = config.scraper?.source?.baseUrl || 'https://islam.nu.or.id';
-  const listPath = config.scraper?.source?.listPath || '/khutbah';
+export function createNuOnlineScraper({ fetchClient, config, logger, source } = {}) {
+  const def = source ||
+    config?.scraper?.sources?.find((item) => item.id === 'nuonline') ||
+    SOURCE_BY_ID.nuonline;
+  const base = def.baseUrl || 'https://islam.nu.or.id';
+  const listPath = def.listPath || '/khutbah';
 
   /**
    * Menemukan URL artikel dari halaman listing (dengan pagination).
@@ -37,5 +41,15 @@ export function createNuOnlineScraper({ fetchClient, config, logger }) {
     return parseArticle(html, url, base);
   }
 
-  return { discover, fetchArticle, base, listPath };
+  return {
+    id: 'nuonline',
+    name: 'NU Online',
+    source: def,
+    discover,
+    fetchArticle,
+    base,
+    baseUrl: base,
+    listPath,
+    isAllowedUrl: (url) => isAllowedArticleUrl(url, base),
+  };
 }

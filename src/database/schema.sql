@@ -12,6 +12,23 @@
 PRAGMA foreign_keys = ON;
 
 -- ---------------------------------------------------------------------------
+-- sources (registri sumber khutbah; kebijakan konten per sumber)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS sources (
+  id             TEXT PRIMARY KEY,
+  name           TEXT NOT NULL,
+  base_url       TEXT NOT NULL,
+  content_policy TEXT NOT NULL DEFAULT 'metadata_only',
+  enabled        INTEGER NOT NULL DEFAULT 1,
+  last_synced_at TEXT,
+  created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  CONSTRAINT sources_content_policy_check CHECK (
+    content_policy IN ('metadata_only', 'full_text_allowed', 'disabled')
+  )
+);
+
+-- ---------------------------------------------------------------------------
 -- articles
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS articles (
@@ -30,12 +47,20 @@ CREATE TABLE IF NOT EXISTS articles (
   khutbah_2      TEXT,
   image_url      TEXT,
   source         TEXT NOT NULL DEFAULT 'NU Online',
+  source_id      TEXT NOT NULL DEFAULT 'nuonline',
+  external_id    TEXT,
+  canonical_url  TEXT,
+  dedupe_key     TEXT,
+  content_policy TEXT NOT NULL DEFAULT 'metadata_only',
   content_hash   TEXT,
   status         TEXT NOT NULL DEFAULT 'active',
   last_synced_at TEXT,
   created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   CONSTRAINT articles_status_check CHECK (status IN ('active', 'parse_failed', 'archived')),
+  CONSTRAINT articles_content_policy_check CHECK (
+    content_policy IN ('metadata_only', 'full_text_allowed', 'disabled')
+  ),
   CONSTRAINT articles_url_not_blank CHECK (length(trim(url)) > 0)
 );
 
@@ -111,6 +136,7 @@ CREATE TABLE IF NOT EXISTS sync_logs (
   articles_updated  INTEGER NOT NULL DEFAULT 0,
   articles_failed   INTEGER NOT NULL DEFAULT 0,
   status            TEXT NOT NULL DEFAULT 'running',
+  source_id         TEXT,
   error_message     TEXT,
   CONSTRAINT sync_logs_status_check CHECK (status IN ('running', 'success', 'partial', 'failed')),
   CONSTRAINT sync_logs_counts_valid CHECK (

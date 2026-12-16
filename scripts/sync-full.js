@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Sinkronisasi PENUH: memindai seluruh halaman listing NU Online lalu menyimpan
+ * Sinkronisasi PENUH KHUSUS NU Online: memindai seluruh halaman listing NU Online lalu menyimpan
  * semua artikel khutbah ke SQLite. Berbeda dari `npm run sync` (yang dibatasi
  * `SCRAPER_MAX_LISTING_PAGES`/`SCRAPER_MAX_ARTICLES` untuk menjaga kesegaran
  * artikel terbaru), perintah ini sengaja melewati batas tersebut.
@@ -66,7 +66,7 @@ async function main() {
     logger,
   });
   const robots = createRobotsGuard({
-    baseUrl: config.scraper.source.baseUrl,
+    baseUrl: (config.scraper.sources?.find((source) => source.id === 'nuonline') || config.scraper.source).baseUrl,
     userAgent: config.scraper.userAgent,
     fetchClient,
     logger,

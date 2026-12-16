@@ -11,7 +11,7 @@
 import { DatabaseError } from '../utils/errors.js';
 import { initDatabase } from './init.js';
 
-const TABLES_WITH_UPDATED_AT = new Set(['articles']);
+const TABLES_WITH_UPDATED_AT = new Set(['articles', 'sources']);
 const IDENT_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 /** Identitas kolom aman (dibungkus tanda kutip ganda). */

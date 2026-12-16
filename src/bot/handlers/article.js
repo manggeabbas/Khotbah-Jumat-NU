@@ -9,6 +9,7 @@ import {
   formatLatestList,
   formatHistoryList,
   ERRORS,
+  canShowFullContent,
 } from '../messages.js';
 import { articleActionsKeyboard, listKeyboard, backToMenuKeyboard } from '../keyboards/keyboards.js';
 import { ensureUser, respond } from '../context.js';
@@ -18,7 +19,10 @@ export function createArticleHandlers({ config, repos, session, logger }) {
   const pageSize = config.search?.maxResults || 8;
 
   function canExportPdf(article) {
-    return Boolean(config.content.fullContentEnabled && article.content);
+    return canShowFullContent(article, {
+      fullContentEnabled: config.content?.fullContentEnabled,
+      fullContentSources: config.content?.fullContentSources,
+    });
   }
 
   async function sendArticle(ctx, article) {
@@ -35,7 +39,7 @@ export function createArticleHandlers({ config, repos, session, logger }) {
     }
 
     const header = formatArticleHeader(article);
-    const body = formatArticleBody(article, { fullContentEnabled: config.content.fullContentEnabled });
+    const body = formatArticleBody(article, { fullContentEnabled: config.content?.fullContentEnabled, fullContentSources: config.content?.fullContentSources });
     const footer = formatArticleFooter(article);
     const full = `${header}\n\n${body}\n\n${footer}`;
 
@@ -43,7 +47,7 @@ export function createArticleHandlers({ config, repos, session, logger }) {
     for (const part of parts) {
       await ctx.reply(part);
     }
-    await ctx.reply(articleActionsPrompt(), {
+    await ctx.reply(articleActionsPrompt(article), {
       reply_markup: articleActionsKeyboard({
         articleId: article.id,
         canExportPdf: canExportPdf(article),
