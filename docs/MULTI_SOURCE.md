@@ -13,8 +13,37 @@ Sumber baru secara bawaan hanya menyimpan:
 - URL/tautan artikel asli dan atribusi sumber.
 
 Isi penuh dan PDF hanya dibuka per sumber bila izin penggunaan konten jelas.
-Pencarian, terbaru, favorit, dan riwayat tetap lintas sumber; daftar dan
-halaman artikel menampilkan label sumber.
+Menu utama adalah pemilih sumber: Semua Sumber (bila lebih dari satu sumber
+aktif) atau satu sumber aktif; Cari dan Terbaru terfilter per sumber,
+sedangkan favorit dan riwayat tetap lintas sumber. Daftar dan halaman
+artikel menampilkan label sumber.
+
+## Menu sumber
+
+```text
+🌐 Semua Sumber
+🟢 NU Online        🔵 Muhammadiyah
+🔖 Favorit          📚 Riwayat
+ℹ️ Tentang Bot
+```
+
+Memilih sumber membuka submenu `📚 Sumber: <nama>` berisi
+`🔎 Cari di <nama>`, `🆕 Terbaru dari <nama>`, dan `⬅️ Ganti Sumber`
+(untuk Semua Sumber labelnya `🔎 Cari Khutbah` / `🆕 Khutbah Terbaru`).
+Tombol sumber dibangun dinamis dari sumber aktif (`SOURCES_ENABLED`),
+jadi sumber masa depan tinggal ditambah ke registri. Bila hanya satu
+sumber aktif, tombol sumber itu tetap tampil tanpa Semua Sumber agar
+asal materi tetap jelas dan navigasinya konsisten.
+
+Pilihan sumber disimpan di session in-memory per pengguna (TTL sama
+dengan state pencarian), sehingga kata kunci yang diketik setelah prompt
+pencarian dan pagination hasil tetap terfilter sumber yang sama. Bila
+session hilang karena restart/TTL, pencarian kembali ke Semua Sumber.
+Perintah langsung `/search` dan `/latest`, serta callback lama
+`menu:search`/`menu:latest` dari pesan lama, selalu berarti Semua
+Sumber. ID sumber tak dikenal pada callback juga diperlakukan sebagai
+Semua Sumber, tidak pernah diteruskan mentah ke query; filter database
+memakai parameter binding.
 
 ## Audit Fase 0
 

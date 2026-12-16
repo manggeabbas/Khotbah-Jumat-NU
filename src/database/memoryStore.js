@@ -105,13 +105,14 @@ export function createMemoryStore({ now = () => new Date().toISOString() } = {})
       tables.set(t, kept);
     },
 
-    async searchArticles({ terms, limit, offset }) {
+    async searchArticles({ terms, limit, offset, sourceId = null }) {
       const queryTerms = (terms || [])
         .flatMap((t) => String(t).toLowerCase().split(/\s+/))
         .filter(Boolean);
       const scored = [];
       for (const a of table('articles')) {
         if (a.status !== 'active') continue;
+        if (sourceId && a.source_id !== sourceId) continue;
         let score = 0;
         const fields = [
           [a.title, 4],
@@ -135,9 +136,11 @@ export function createMemoryStore({ now = () => new Date().toISOString() } = {})
       return { total: scored.length, items };
     },
 
-    async latestArticles({ limit, offset }) {
+    async latestArticles({ limit, offset, sourceId = null }) {
+      const filters = { status: 'active' };
+      if (sourceId) filters.source_id = sourceId;
       return store.select('articles', {
-        filters: { status: 'active' },
+        filters,
         order: { column: 'published_at', ascending: false },
         limit,
         offset,

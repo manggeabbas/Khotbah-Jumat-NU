@@ -13,6 +13,7 @@ import {
 } from '../messages.js';
 import { articleActionsKeyboard, listKeyboard, backToMenuKeyboard } from '../keyboards/keyboards.js';
 import { ensureUser, respond } from '../context.js';
+import { resolveSourceSelection, sourceFilterId } from '../sourceSelection.js';
 import { splitLongMessage } from '../../utils/splitMessage.js';
 
 export function createArticleHandlers({ config, repos, session, logger }) {
@@ -52,6 +53,7 @@ export function createArticleHandlers({ config, repos, session, logger }) {
         articleId: article.id,
         canExportPdf: canExportPdf(article),
         isFavorite,
+        selection: resolveSourceSelection(config, session?.get(ctx.from.id)?.selectedSourceId),
       }),
     });
   }
@@ -75,30 +77,52 @@ export function createArticleHandlers({ config, repos, session, logger }) {
       }
     },
 
-    async latest(ctx, page = 0) {
+    /** Daftar terbaru; rawSourceId 'all'/tak dikenal = Semua Sumber. */
+    async latest(ctx, page = 0, rawSourceId = 'all') {
+      const selection = resolveSourceSelection(config, rawSourceId);
+      session?.update(ctx.from.id, {
+        selectedSourceId: selection.id,
+        lastView: 'latest',
+        latestPage: page,
+        state: 'idle',
+      });
       let items;
       try {
-        items = await repos.articles.latest({ limit: pageSize + 1, offset: page * pageSize });
+        items = await repos.articles.latest({
+          limit: pageSize + 1,
+          offset: page * pageSize,
+          sourceId: sourceFilterId(selection),
+        });
       } catch (err) {
         logger?.error('[LATEST] gagal', err);
         return respond(ctx, ERRORS.database);
       }
       const hasMore = items.length > pageSize;
       const visible = items.slice(0, pageSize);
+      const backButtons = [
+        { text: '⬅️ Ganti Sumber', callback_data: 'menu:main' },
+        { text: '🏠 Menu Utama', callback_data: 'menu:main' },
+      ];
       if (visible.length === 0) {
-        return respond(ctx, '🆕 Belum ada artikel terbaru.', { reply_markup: backToMenuKeyboard() });
+        const scope = selection.isAll ? '' : ` dari ${selection.name}`;
+        return respond(ctx, `🆕 Belum ada artikel terbaru${scope}.`, {
+          reply_markup: { inline_keyboard: [backButtons] },
+        });
       }
-      await respond(ctx, formatLatestList({ items: visible, page }), {
+      await respond(ctx, formatLatestList({ items: visible, page, selection }), {
         reply_markup: listKeyboard({
           items: visible,
           page,
           hasMore,
-          pageCallback: (p) => `latest:page:${p}`,
+          pageCallback: (p) => `srclatest:${selection.id}:${p}`,
+          backButtons,
         }),
       });
     },
 
+    /** Riwayat tetap global: campuran semua sumber, label sumber tampil. */
     async history(ctx, page = 0) {
+      session?.update(ctx.from.id, { lastView: 'history', histPage: page, state: 'idle' });
       const user = await ensureUser(ctx, repos);
       if (!user) return respond(ctx, ERRORS.generic);
       let items;

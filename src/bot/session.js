@@ -38,8 +38,16 @@ export function createSessionStore({ ttlMs = 30 * 60 * 1000, now = Date.now } = 
 
 export const DEFAULT_SESSION = Object.freeze({
   state: 'idle',
+  // Pilihan sumber menu: 'all' (Semua Sumber) atau id sumber aktif.
+  selectedSourceId: 'all',
+  // Layar daftar terakhir ('search'|'latest'|'fav'|'history'|'source'|null)
+  // agar tombol Kembali dari artikel menuju daftar yang benar.
+  lastView: null,
   lastQuery: null,
   lastResults: [],
   page: 0,
+  latestPage: 0,
+  favPage: 0,
+  histPage: 0,
   lastArticleId: null,
 });

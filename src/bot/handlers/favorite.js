@@ -5,7 +5,7 @@ import { formatFavoriteList, ERRORS } from '../messages.js';
 import { listKeyboard, backToMenuKeyboard } from '../keyboards/keyboards.js';
 import { ensureUser, respond, ackCallback } from '../context.js';
 
-export function createFavoriteHandlers({ config, repos, logger }) {
+export function createFavoriteHandlers({ config, repos, session, logger }) {
   const pageSize = config.search?.maxResults || 8;
 
   return {
@@ -39,7 +39,9 @@ export function createFavoriteHandlers({ config, repos, logger }) {
       return respond(ctx, '✅ Khutbah dihapus dari favorit.', { reply_markup: backToMenuKeyboard() });
     },
 
+    /** Favorit tetap global: campuran semua sumber, label sumber tampil. */
     async list(ctx, page = 0) {
+      session?.update(ctx.from.id, { lastView: 'fav', favPage: page, state: 'idle' });
       const user = await ensureUser(ctx, repos);
       if (!user) return respond(ctx, ERRORS.generic);
       let items;

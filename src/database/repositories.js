@@ -5,6 +5,18 @@
 import { slugify } from '../utils/text.js';
 
 /**
+ * ID sumber untuk filter query. Hanya bentuk ID sederhana yang diteruskan
+ * (selalu sebagai parameter binding di store); nilai lain -> null, yang
+ * berarti lintas sumber. Validasi terhadap sumber aktif dilakukan di
+ * lapisan bot (sourceSelection.js).
+ */
+function safeSourceId(sourceId) {
+  if (!sourceId) return null;
+  const id = String(sourceId).trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9_-]*$/.test(id) ? id : null;
+}
+
+/**
  * @param {object} store
  */
 export function createRepositories(store) {
@@ -81,12 +93,12 @@ export function createRepositories(store) {
       return rows[0] || null;
     },
 
-    async search({ terms, limit, offset }) {
-      return store.searchArticles({ terms, limit, offset });
+    async search({ terms, limit, offset, sourceId = null }) {
+      return store.searchArticles({ terms, limit, offset, sourceId: safeSourceId(sourceId) });
     },
 
-    async latest({ limit, offset = 0 }) {
-      return store.latestArticles({ limit, offset });
+    async latest({ limit, offset = 0, sourceId = null }) {
+      return store.latestArticles({ limit, offset, sourceId: safeSourceId(sourceId) });
     },
 
     async count(filters = {}) {

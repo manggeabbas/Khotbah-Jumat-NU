@@ -29,20 +29,31 @@ export function welcomeText() {
     "Assalamu'alaikum.\n\n" +
     'Saya dapat membantu Anda mencari materi\n' +
     'khutbah Jumat berdasarkan tema.\n\n' +
-    'Silakan pilih menu:'
+    'Pilih sumber materi:'
   );
+}
+
+export function sourceMenuText(selection) {
+  const name = selection?.name || 'Semua Sumber';
+  const scope = selection?.isAll
+    ? 'Mencari dan menampilkan khutbah dari semua sumber aktif.'
+    : `Mencari dan menampilkan khutbah dari ${name} saja.`;
+  return `📚 Sumber: ${name}\n\n${scope}\n\nSilakan pilih menu:`;
 }
 
 export function helpText() {
   return (
     '🕌 BANTUAN\n\n' +
-    '/start — menu utama\n' +
-    '/menu — tampilkan menu\n' +
-    '/latest — khutbah terbaru\n' +
-    '/search — cari khutbah berdasarkan tema\n' +
+    '/start — pilih sumber & menu utama\n' +
+    '/menu — tampilkan menu sumber\n' +
+    '/latest — khutbah terbaru dari semua sumber\n' +
+    '/search — cari khutbah dari semua sumber\n' +
     '/help — bantuan ini\n\n' +
-    'Anda juga dapat langsung mengetik tema\n' +
-    'setelah menekan 🔎 Cari Khutbah.'
+    'Untuk mencari dari satu sumber saja, pilih\n' +
+    'sumbernya di menu utama, lalu tekan\n' +
+    '🔎 Cari di sumber tersebut dan ketik temanya.\n\n' +
+    'Favorit dan Riwayat berisi campuran semua\n' +
+    'sumber; label sumber tampil di tiap khutbah.'
   );
 }
 
@@ -76,23 +87,37 @@ export function aboutText({ fullContentEnabled = false, sources = null } = {}) {
     'Untuk artikel lengkap dan informasi terbaru,\n' +
     'silakan merujuk ke sumber asli.';
   base +=
+    '\n\nPilih sumber di menu utama untuk mencari dari satu sumber saja, ' +
+    'atau Semua Sumber untuk lintas sumber. Favorit dan Riwayat tetap ' +
+    'campuran semua sumber.';
+  base +=
     '\n\nℹ️ Sumber metadata-only ditampilkan sebagai metadata dan cuplikan, ' +
     'serta ditautkan ke artikel aslinya.';
   return base;
 }
 
-export function searchPromptText() {
+export function searchPromptText(selection = null) {
+  const scope = selection && !selection.isAll ? ` di ${selection.name}` : '';
   return (
-    '🔎 CARI KHUTBAH\n\n' +
-    'Ketik tema atau kata kunci khutbah\n' +
+    `🔎 CARI KHUTBAH${scope ? ` — ${selection.name.toUpperCase()}` : ''}\n\n` +
+    `Ketik tema atau kata kunci khutbah${scope}\n` +
     'yang ingin Anda cari.\n\n' +
     'Contoh:\n' +
     '• sabar\n• kematian\n• keluarga\n• rezeki\n• akhlak\n• shalat\n• sedekah'
   );
 }
 
-export function formatSearchResults({ query, items, total, page, pageSize }) {
-  const lines = ['🔎 HASIL PENCARIAN', '', `Tema: ${query}`, '', `Ditemukan ${total} materi khutbah.`, ''];
+export function formatSearchResults({ query, items, total, page, pageSize, selection = null }) {
+  const sourceName = selection?.name || 'Semua Sumber';
+  const lines = [
+    `🔎 HASIL PENCARIAN — ${sourceName.toUpperCase()}`,
+    '',
+    `Tema: ${query}`,
+    `Sumber: ${sourceName}`,
+    '',
+    `Ditemukan ${total} materi khutbah.`,
+    '',
+  ];
   items.forEach((item, i) => lines.push(listItem(item, i)));
   lines.push('', 'Silakan tekan judul di bawah:');
   const start = page * pageSize + 1;
@@ -101,8 +126,13 @@ export function formatSearchResults({ query, items, total, page, pageSize }) {
   return lines.join('\n');
 }
 
-export function noResultsText(query) {
-  return `⚠️ Tidak ada materi yang cocok untuk "${query}".\n\nSilakan coba kata kunci lain.`;
+export function noResultsText(query, selection = null) {
+  const scope = selection && !selection.isAll ? ` di ${selection.name}` : '';
+  return (
+    `⚠️ Tidak ada materi yang cocok untuk "${query}"${scope}.\n\n` +
+    'Silakan coba kata kunci lain' +
+    (scope ? ' atau ganti sumber.' : '.')
+  );
 }
 
 export function formatArticleHeader(article) {
@@ -150,8 +180,9 @@ export function articleActionsPrompt(article = null) {
   return ['━━━━━━━━━━━━━━━━━━', '', `📚 Sumber: ${sourceLabel(article)}`, '', 'Pilih tindakan:'].join('\n');
 }
 
-export function formatLatestList({ items, page, total }) {
-  const lines = ['🆕 KHUTBAH TERBARU', ''];
+export function formatLatestList({ items, page, total, selection = null }) {
+  const sourceName = selection?.name || 'Semua Sumber';
+  const lines = [`🆕 KHUTBAH TERBARU — ${sourceName.toUpperCase()}`, ''];
   items.forEach((item, i) => lines.push(listItem(item, i)));
   lines.push('', 'Silakan tekan judul di bawah:');
   return lines.join('\n');

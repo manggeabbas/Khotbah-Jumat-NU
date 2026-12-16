@@ -18,6 +18,7 @@ export const SOURCE_REGISTRY = Object.freeze([
   Object.freeze({
     id: 'nuonline',
     name: 'NU Online',
+    emoji: '🟢',
     baseUrl: 'https://islam.nu.or.id',
     listPath: '/khutbah',
     contentPolicy: CONTENT_POLICIES.METADATA_ONLY,
@@ -30,6 +31,7 @@ export const SOURCE_REGISTRY = Object.freeze([
   Object.freeze({
     id: 'muhammadiyah',
     name: 'Muhammadiyah',
+    emoji: '🔵',
     baseUrl: 'https://muhammadiyah.or.id',
     listPath: '/tag/khutbah/',
     contentPolicy: CONTENT_POLICIES.METADATA_ONLY,

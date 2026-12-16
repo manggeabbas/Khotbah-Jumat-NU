@@ -190,21 +190,24 @@ export function createSqliteStore({ path = 'data/khutbah.db' } = {}, { logger } 
       }
     },
 
-    async searchArticles({ terms, limit, offset }) {
+    async searchArticles({ terms, limit, offset, sourceId = null }) {
       const queryTerms = (terms || [])
         .flatMap((t) => String(t).toLowerCase().split(/\s+/))
         .filter(Boolean);
       if (queryTerms.length === 0) return { total: 0, items: [] };
 
       const { expr, params } = buildScore(queryTerms);
-      const base = `SELECT *, (${expr}) AS _score FROM articles WHERE status = 'active'`;
+      // Filter sumber selalu parameter binding (?), tidak pernah interpolasi.
+      const sourceClause = sourceId ? ' AND source_id = ?' : '';
+      const baseParams = sourceId ? [...params, sourceId] : params;
+      const base = `SELECT *, (${expr}) AS _score FROM articles WHERE status = 'active'${sourceClause}`;
       try {
-        const totalRow = db.prepare(`SELECT count(*) AS n FROM (${base}) WHERE _score > 0`).get(...params);
+        const totalRow = db.prepare(`SELECT count(*) AS n FROM (${base}) WHERE _score > 0`).get(...baseParams);
         const total = Number(totalRow?.n) || 0;
         const start = typeof offset === 'number' ? offset : 0;
         const rows = all(
           `SELECT * FROM (${base}) WHERE _score > 0 ORDER BY _score DESC, published_at DESC, id DESC LIMIT ? OFFSET ?`,
-          [...params, limit, start],
+          [...baseParams, limit, start],
         );
         return { total, items: rows.map(({ _score, ...rest }) => rest) };
       } catch (err) {
@@ -212,9 +215,11 @@ export function createSqliteStore({ path = 'data/khutbah.db' } = {}, { logger } 
       }
     },
 
-    async latestArticles({ limit, offset = 0 }) {
+    async latestArticles({ limit, offset = 0, sourceId = null }) {
+      const filters = { status: 'active' };
+      if (sourceId) filters.source_id = sourceId;
       return store.select('articles', {
-        filters: { status: 'active' },
+        filters,
         order: { column: 'published_at', ascending: false },
         limit,
         offset,

@@ -1,12 +1,14 @@
 /**
- * Command & menu dasar: /start, /menu, /help, tentang.
+ * Command & menu dasar: /start, /menu, /help, tentang, submenu sumber.
  */
-import { welcomeText, helpText, aboutText, unknownCommandText } from '../messages.js';
-import { mainMenuKeyboard, backToMenuKeyboard } from '../keyboards/keyboards.js';
+import { welcomeText, helpText, aboutText, unknownCommandText, sourceMenuText } from '../messages.js';
+import { mainMenuKeyboard, backToMenuKeyboard, sourceMenuKeyboard } from '../keyboards/keyboards.js';
 import { ensureUser, isAdminUser, respond } from '../context.js';
+import { enabledSources, resolveSourceSelection } from '../sourceSelection.js';
 
-export function createStartHandlers({ config, repos, logger }) {
-  const menuFor = (ctx) => mainMenuKeyboard({ isAdmin: isAdminUser(ctx, config) });
+export function createStartHandlers({ config, repos, session, logger }) {
+  const menuFor = (ctx) =>
+    mainMenuKeyboard({ isAdmin: isAdminUser(ctx, config), sources: enabledSources(config) });
 
   return {
     async start(ctx) {
@@ -20,6 +22,13 @@ export function createStartHandlers({ config, repos, logger }) {
 
     async menu(ctx) {
       await respond(ctx, welcomeText(), { reply_markup: menuFor(ctx) });
+    },
+
+    /** Submenu sumber terpilih; ID tak dikenal -> Semua Sumber. */
+    async source(ctx, rawSourceId) {
+      const selection = resolveSourceSelection(config, rawSourceId);
+      session?.update(ctx.from.id, { selectedSourceId: selection.id, lastView: 'source', state: 'idle' });
+      await respond(ctx, sourceMenuText(selection), { reply_markup: sourceMenuKeyboard(selection) });
     },
 
     async help(ctx) {

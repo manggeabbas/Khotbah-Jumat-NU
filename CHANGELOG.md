@@ -5,6 +5,13 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 ## [Unreleased] — Multi-sumber NU Online + Muhammadiyah
 
 ### Added
+- Menu sumber di awal: `/start` dan menu utama menampilkan Semua Sumber
+  (bila >1 sumber aktif) plus tombol tiap sumber aktif dari
+  `SOURCES_ENABLED`; submenu per sumber untuk Cari/Terbaru terfilter
+  `source_id`, judul layar menyebut sumber, label sumber per item tetap.
+  Favorit/Riwayat tetap global. Callback lama `menu:search`/`menu:latest`
+  diperlakukan sebagai Semua Sumber; ID sumber tak dikenal juga aman
+  menjadi Semua Sumber.
 - Registri sumber terpusat (`nuonline`, `muhammadiyah`) dengan
   `SOURCES_ENABLED` (default keduanya) dan kebijakan konten per sumber.
 - Adapter Muhammadiyah metadata-only: filter khusus khutbah Jumat,

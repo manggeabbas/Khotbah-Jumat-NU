@@ -24,6 +24,10 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muh
 ## Fitur
 
 - `/start`, `/help`, `/menu`, `/latest`, `/search`, `/tentang`.
+- **Menu sumber di awal**: pilih Semua Sumber, NU Online, atau Muhammadiyah
+  (tombol dibangun dinamis dari `SOURCES_ENABLED`); Cari dan Terbaru lalu
+  terfilter per sumber. Favorit/Riwayat tetap campuran semua sumber dengan
+  label sumber di tiap item. `/latest` dan `/search` langsung = Semua Sumber.
 - Pencarian tema dengan **normalisasi sinonim** (`shalat→salat`, `rizki→rezeki`,
   `ujian→cobaan`), **pencarian SQLite** (judul/deskripsi/kategori/cuplikan/isi),
   ranking, dan **pagination**.
