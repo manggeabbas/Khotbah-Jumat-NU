@@ -1,14 +1,18 @@
 /**
- * Adapter Muhammadiyah.or.id — metadata-only.
+ * Adapter Muhammadiyah.or.id — metadata-only secara bawaan.
  *
  * Syarat penggunaan situs membolehkan pengutipan/pembagian dakwah
  * nonkomersial dengan atribusi dan tautan asli, tetapi penerbitan ulang
- * dalam jumlah besar memerlukan izin tertulis. Karena itu parser ini hanya
- * mengekstrak metadata dan cuplikan pendek; isi penuh tidak pernah
- * dikembalikan untuk disimpan.
+ * dalam jumlah besar memerlukan izin tertulis. Karena itu parser ini secara
+ * bawaan hanya mengekstrak metadata dan cuplikan pendek.
+ *
+ * Pengecualian opt-in pemilik bot: bila sumber ini disebut eksplisit di
+ * FULL_CONTENT_SOURCES (kebijakan efektif full_text_allowed, mis. untuk
+ * penggunaan pribadi), badan artikel diekstrak menjadi isi penuh. Tanpa
+ * opt-in itu perilaku metadata-only tidak berubah sama sekali.
  */
 import * as cheerio from 'cheerio';
-import { normalizeText } from './cleaner.js';
+import { cleanHtmlBody, normalizeText, splitKhutbahSections } from './cleaner.js';
 import { normalizeUrl, parseIndonesianDate } from './parser.js';
 import { SOURCE_BY_ID } from './sources.js';
 
@@ -189,7 +193,54 @@ function extractAuthor($) {
   return match ? normalizeText(match[1]).replace(/\s{2,}.*$/, '') : null;
 }
 
-export function parseMuhammadiyahArticle(html, url, base = BASE) {
+/**
+ * Ekstrak badan artikel (hanya dipanggil saat opt-in isi penuh aktif).
+ * Membuang navigasi/share/related dan mempertahankan paragraf + teks Arab.
+ * @returns {{ content: string|null, khutbah_1: string|null, khutbah_2: string|null }}
+ */
+export function extractMuhammadiyahBody($) {
+  const root =
+    $('.entry-content').first().length > 0
+      ? $('.entry-content').first()
+      : $('article').first().length > 0
+        ? $('article').first()
+        : $('main').first();
+  if (!root || root.length === 0) return { content: null, khutbah_1: null, khutbah_2: null };
+
+  const $clone = root.clone();
+  $clone
+    .find(
+      'script, style, noscript, iframe, form, nav, aside, header, footer, ' +
+        'h1.entry-title, .byline, .entry-meta, .post-meta, time, ' +
+        'a[rel~="category"], .cat-links, .entry-footer, .post-tags, ' +
+        '.share, .sharedaddy, .social, .social-share, .related, ' +
+        '.jp-relatedposts, .yarpp-related, [class*="share"], [id*="share"], ' +
+        '[class*="related"], [id*="related"]',
+    )
+    .remove();
+
+  const { blocks, text } = cleanHtmlBody($.html($clone));
+  // Buang baris penulis di awal badan (sudah tampil sebagai atribusi).
+  const kept = blocks.filter(
+    (block, i) => !(i < 3 && /^(penulis|oleh)\s*:/i.test(block.text)),
+  );
+  const { khutbah1, khutbah2, full } = splitKhutbahSections(kept);
+  const content = (kept.length === blocks.length ? text : full) || null;
+  return {
+    content,
+    // Tanpa penanda Pertama/Kedua: seluruh badan sebagai khutbah_1.
+    khutbah_1: khutbah1 || (!khutbah2 ? content : null),
+    khutbah_2: khutbah2,
+  };
+}
+
+export function parseMuhammadiyahArticle(html, url, base = BASE, options = {}) {
+  // Toleransi pemanggilan parse(html, url, { fullContent: true }).
+  if (base && typeof base === 'object') {
+    options = base;
+    base = BASE;
+  }
+  const fullContent = options?.fullContent === true;
   const $ = cheerio.load(html || '');
   const canonicalRaw = normalizeUrl($('link[rel="canonical"]').attr('href') || url, base) || url;
   const canonical = isAllowedMuhammadiyahUrl(canonicalRaw, base)
@@ -230,6 +281,9 @@ export function parseMuhammadiyahArticle(html, url, base = BASE) {
   const snippet = (description || paragraphs.join(' ')).slice(0, 400).trim() || null;
   const imageUrl = normalizeText($('meta[property="og:image"]').attr('content') || '') || null;
   const slug = new URL(canonical).pathname.split('/').filter(Boolean).pop() || null;
+  const body = fullContent
+    ? extractMuhammadiyahBody($)
+    : { content: null, khutbah_1: null, khutbah_2: null };
 
   return {
     title: title || null,
@@ -243,14 +297,14 @@ export function parseMuhammadiyahArticle(html, url, base = BASE) {
     description,
     snippet,
     category: /khutbah\s+jum'?at/i.test(category) ? 'Khutbah Jumat' : category,
-    // Metadata-only: jangan pernah mengembalikan isi penuh untuk disimpan.
-    content: null,
-    khutbah_1: null,
-    khutbah_2: null,
+    // Bawaan metadata-only: isi penuh hanya bila opt-in pemilik bot aktif.
+    content: body.content,
+    khutbah_1: body.khutbah_1,
+    khutbah_2: body.khutbah_2,
     image_url: imageUrl,
     source: 'Muhammadiyah',
     source_id: 'muhammadiyah',
-    content_policy: 'metadata_only',
+    content_policy: fullContent && body.content ? 'full_text_allowed' : 'metadata_only',
   };
 }
 
@@ -280,7 +334,12 @@ export function createMuhammadiyahScraper({ fetchClient, config, logger, source 
 
   async function fetchArticle(url) {
     const html = await fetchClient.getText(url);
-    return parseMuhammadiyahArticle(html, url, base);
+    // Isi penuh hanya bila kebijakan efektif sumber ini full_text_allowed
+    // (opt-in eksplisit FULL_CONTENT_SOURCES di config).
+    const fullContent =
+      def.contentPolicy === 'full_text_allowed' ||
+      (config?.content?.fullContentSources || []).includes('muhammadiyah');
+    return parseMuhammadiyahArticle(html, url, base, { fullContent });
   }
 
   return {

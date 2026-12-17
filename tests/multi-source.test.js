@@ -44,7 +44,6 @@ test('config: SOURCES_ENABLED eksplisit dan tidak dikenal', () => {
 test('config: FULL_CONTENT_ENABLED lama tidak membuka Muhammadiyah', () => {
   const cfg = loadConfig({
     FULL_CONTENT_ENABLED: 'true',
-    FULL_CONTENT_SOURCES: 'nuonline,muhammadiyah',
   });
   assert.equal(cfg.scraper.sources.find((s) => s.id === 'nuonline').contentPolicy, 'full_text_allowed');
   assert.equal(cfg.scraper.sources.find((s) => s.id === 'muhammadiyah').contentPolicy, 'metadata_only');

@@ -35,9 +35,10 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muh
 - **Khutbah terbaru** (urut `published_at`).
 - **Favorit** (tambah/hapus/daftar) dan **Riwayat** (50 terakhir per pengguna).
 - **PDF** A4 (Unicode + Arab + harakat) — hanya artikel `full_text_allowed`
-  (NU Online bila diizinkan; Muhammadiyah tidak pernah).
+  (sumber yang di-opt-in pemilik bot di `FULL_CONTENT_SOURCES`).
 - **Scraper multi-sumber** terjadwal (default 6 jam): NU Online +
-  Muhammadiyah metadata-only, berurutan per sumber, robots per domain.
+  Muhammadiyah, berurutan per sumber, robots per domain; bawaan
+  metadata-only, isi penuh hanya via opt-in per sumber.
 - **Admin** (`/status`, `/stat`, `/sync`, `/admin`) untuk owner.
 - Error handling, retry/backoff, robots.txt, rate limit.
 
@@ -85,8 +86,9 @@ npm start         # jalankan bot
 | `TELEGRAM_USER_ID` | ya | ID Telegram owner/admin (non-rahasia, numerik) |
 | `SQLITE_DB_PATH` | tidak | Path database (default `data/khutbah.db`) |
 | `SOURCES_ENABLED` | tidak | Default `nuonline,muhammadiyah` |
-| `FULL_CONTENT_ENABLED` | tidak | `false` default; hanya membuka NU Online |
-| `FULL_CONTENT_SOURCES` | tidak | Sumber eligible isi penuh; Muhammadiyah tetap metadata-only |
+| `PRIVATE_MODE` | tidak | `false` default; `true` = bot hanya untuk owner (`TELEGRAM_USER_ID`) |
+| `FULL_CONTENT_ENABLED` | tidak | `false` default; saklar lama, hanya membuka NU Online |
+| `FULL_CONTENT_SOURCES` | tidak | Opt-in eksplisit isi penuh per sumber, mis. `nuonline,muhammadiyah` |
 | `SCRAPE_INTERVAL_HOURS`, `MAX_SEARCH_RESULTS`, `MAX_HISTORY`, `SCRAPER_*` | tidak | Tuning |
 
 Validasi tanpa menampilkan nilai: `npm run check:env`.
@@ -158,8 +160,14 @@ hemat — halaman listing selalu urut terbaru, sehingga artikel baru tetap terja
 - Search membaca **database** (bukan scraping saat user mencari).
 - `/search` → ketik tema → hasil + inline keyboard (nomor, next/prev).
 - Menekan nomor membuka **Article Viewer** (data dari DB).
-- Artikel `full_text_allowed` → viewer memakai `articles.content` penuh;
-  artikel `metadata_only` (termasuk semua Muhammadiyah) → cuplikan + tautan.
+- Artikel `full_text_allowed` → viewer memakai `articles.content` penuh
+  (terpecah per batas pesan Telegram, atribusi penulis/sumber/tautan asli
+  tetap tampil); artikel `metadata_only` → cuplikan + tautan.
+- Bawaan semua sumber `metadata_only`. Isi penuh hanya dibuka opt-in
+  eksplisit pemilik bot lewat `FULL_CONTENT_SOURCES` (mis. untuk penggunaan
+  pribadi bersama `PRIVATE_MODE=true`); saklar lama
+  `FULL_CONTENT_ENABLED=true` hanya membuka NU Online. Syarat sumber tetap
+  berlaku bila bot dibuka publik/dibagikan.
 
 ## PDF
 
@@ -231,7 +239,7 @@ yang perlu dikompilasi** di Termux.
 | Log `409` | token dipakai instance lain — hentikan yang lain |
 | Database error | cek `SQLITE_DB_PATH`; jalankan `npm run db:init` & `npm run db:verify` |
 | Satu sumber down | sumber lain tetap sync; bot tetap jalan dari data tersimpan |
-| PDF tidak muncul | `FULL_CONTENT_ENABLED` masih `false` |
+| PDF tidak muncul | sumber artikel belum opt-in di `FULL_CONTENT_SOURCES` (atau belum sync ulang setelah opt-in) |
 
 ## Security
 

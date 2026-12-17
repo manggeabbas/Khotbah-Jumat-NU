@@ -141,6 +141,16 @@ export function loadConfig(env = process.env, { requireSecrets = false } = {}) {
     errors.push(`LOG_LEVEL tidak valid: "${logLevel}" (pilih: ${[...VALID_LOG_LEVELS].join(', ')}).`);
   }
 
+  // Mode pribadi: batasi seluruh bot hanya untuk owner (TELEGRAM_USER_ID,
+  // boleh daftar dipisah koma). Bawaan mati agar perilaku lama tidak berubah.
+  const privateMode = bool('PRIVATE_MODE', false);
+  if (privateMode && adminIds.length === 0) {
+    errors.push(
+      `PRIVATE_MODE=true membutuhkan ${ENV_KEYS.telegramUserId} terisi ` +
+        '(ID Telegram owner); tanpa itu bot tidak dijalankan (fail-closed).',
+    );
+  }
+
   const fullContentEnabled = bool('FULL_CONTENT_ENABLED', false);
   const enabledSourceIds = parseSourceIdList(get('SOURCES_ENABLED'));
   const fullContentSourceIds = parseSourceIdList(get('FULL_CONTENT_SOURCES')) || [];
@@ -175,6 +185,10 @@ export function loadConfig(env = process.env, { requireSecrets = false } = {}) {
     admin: {
       ownerId: adminIds[0] || null,
       telegramIds: adminIds,
+    },
+    access: {
+      privateMode,
+      ownerIds: adminIds,
     },
     search: { maxResults: num('MAX_SEARCH_RESULTS', { min: 1 }) },
     history: { max: num('MAX_HISTORY', { min: 1 }) },
@@ -220,6 +234,11 @@ export function findConfigProblems(config) {
   if (!config?.telegram?.token) problems.push(`${ENV_KEYS.telegramToken} belum diisi.`);
   if (!config?.admin?.telegramIds?.length) {
     problems.push(`${ENV_KEYS.telegramUserId} belum diisi (ID Telegram owner/admin).`);
+  }
+  if (config?.access?.privateMode && !config?.admin?.telegramIds?.length) {
+    problems.push(
+      `PRIVATE_MODE=true membutuhkan ${ENV_KEYS.telegramUserId} terisi (fail-closed).`,
+    );
   }
   return problems;
 }

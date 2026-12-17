@@ -23,9 +23,21 @@ Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 - Dokumentasi audit dan kebijakan sumber di `docs/MULTI_SOURCE.md`.
 - Test multi-sumber, fixture Muhammadiyah sintetis, dan migrasi DB lama.
 
+### Added
+- Isi penuh opt-in per sumber untuk penggunaan pribadi:
+  `FULL_CONTENT_SOURCES=nuonline,muhammadiyah` membuka badan artikel
+  Muhammadiyah (parser memisah Khutbah Pertama/Kedua, tampilan terpecah,
+  tombol PDF, atribusi tetap tampil); artikel lama terisi pada sync
+  berikutnya dan opt-out + sync membersihkan isi lagi. Bawaan tanpa
+  opt-in tidak berubah: semua sumber tetap `metadata_only`.
+- `PRIVATE_MODE=true`: bot hanya melayani owner (`TELEGRAM_USER_ID`,
+  boleh daftar); non-owner ditolak, dan mode ini tanpa owner ID
+  fail-closed saat start.
+
 ### Changed
-- `FULL_CONTENT_ENABLED=true` lama hanya membuka NU Online; Muhammadiyah
-  tetap `metadata_only` walau disebut di `FULL_CONTENT_SOURCES`.
+- `FULL_CONTENT_ENABLED=true` lama hanya membuka NU Online dan tidak
+  pernah membuka Muhammadiyah; Muhammadiyah hanya dibuka opt-in eksplisit
+  `FULL_CONTENT_SOURCES`.
 - Daftar pencarian/terbaru/favorit/riwayat menampilkan label sumber;
   `/tentang` menyebut sumber aktif.
 - Script `npm test` memakai pola `tests/*.test.js` agar jalan di Node 24.

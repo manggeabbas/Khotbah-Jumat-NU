@@ -3,7 +3,7 @@
  * harakat). pdfkit+fontkit menangani shaping & bidi Arab secara bawaan, jadi
  * teks cukup dikirim apa adanya (tanpa reshaper/bidi manual).
  *
- * Hanya dipakai bila FULL_CONTENT_ENABLED=true dan izin penggunaan dipastikan.
+ * Hanya dipakai untuk artikel full_text_allowed (opt-in isi penuh pemilik bot).
  */
 import PDFDocument from 'pdfkit';
 import fs from 'node:fs';

@@ -2,10 +2,13 @@
  * Registri sumber khutbah.
  *
  * Kebijakan bawaan semua sumber adalah metadata_only. Isi penuh hanya dapat
- * dibuka untuk sumber yang ditandai fullContentEligible dan diaktifkan
- * eksplisit oleh pemilik setelah izin penggunaan konten dipastikan.
- * Muhammadiyah sengaja TIDAK eligible: syarat penggunaannya mewajibkan izin
- * tertulis untuk penerbitan ulang dalam jumlah besar.
+ * dibuka untuk sumber yang ditandai fullContentEligible DAN disebut eksplisit
+ * pemilik bot di FULL_CONTENT_SOURCES (opt-in per sumber, mis. untuk
+ * penggunaan pribadi). Tanpa opt-in itu tidak ada sumber yang berubah.
+ * Saklar lama FULL_CONTENT_ENABLED=true hanya membuka NU Online.
+ * Catatan: syarat Muhammadiyah mewajibkan izin tertulis untuk penerbitan
+ * ulang dalam jumlah besar; opt-in adalah keputusan pemilik bot dan syarat
+ * sumber tetap berlaku bila bot dibuka publik/dibagikan.
  */
 
 export const CONTENT_POLICIES = Object.freeze({
@@ -35,7 +38,9 @@ export const SOURCE_REGISTRY = Object.freeze([
     baseUrl: 'https://muhammadiyah.or.id',
     listPath: '/tag/khutbah/',
     contentPolicy: CONTENT_POLICIES.METADATA_ONLY,
-    fullContentEligible: false,
+    // Eligible hanya berarti BISA dibuka lewat opt-in eksplisit
+    // FULL_CONTENT_SOURCES; bawaan tetap metadata_only.
+    fullContentEligible: true,
     enabled: true,
     // Syarat Muhammadiyah melarang pengambilan otomatis berlebihan; pakai
     // jeda dan batas yang lebih kecil daripada sumber existing.

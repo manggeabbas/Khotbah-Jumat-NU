@@ -9,7 +9,7 @@ import { createAdminHandlers } from './commands/admin.js';
 import { createArticleHandlers } from './handlers/article.js';
 import { createFavoriteHandlers } from './handlers/favorite.js';
 import { createPdfHandlers } from './handlers/pdf.js';
-import { ackCallback } from './context.js';
+import { ackCallback, createPrivateModeGate } from './context.js';
 import { ERRORS } from './messages.js';
 
 /**
@@ -38,6 +38,10 @@ export function createBot({ config, services, logger }) {
   };
 
   const bot = new Telegraf(config.telegram.token, { handlerTimeout: 60_000 });
+
+  // Mode pribadi (PRIVATE_MODE=true): gerbang pertama sebelum semua handler.
+  // Melempar error fail-closed bila owner ID kosong.
+  bot.use(createPrivateModeGate(config, logger));
 
   // ---- Commands ----
   bot.start((ctx) => startHandlers.start(ctx));

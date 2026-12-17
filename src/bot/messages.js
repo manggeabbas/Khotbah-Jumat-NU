@@ -90,6 +90,15 @@ export function aboutText({ fullContentEnabled = false, sources = null } = {}) {
     '\n\nPilih sumber di menu utama untuk mencari dari satu sumber saja, ' +
     'atau Semua Sumber untuk lintas sumber. Favorit dan Riwayat tetap ' +
     'campuran semua sumber.';
+  const fullNames = (sources || [])
+    .filter((source) => source.enabled !== false && source.contentPolicy === 'full_text_allowed')
+    .map((source) => source.name || source)
+    .filter(Boolean);
+  if (fullNames.length > 0) {
+    base +=
+      `\n\nℹ️ Isi penuh ditampilkan untuk: ${fullNames.join(', ')} ` +
+      '(opt-in pemilik bot), selalu dengan penulis, sumber, dan tautan asli.';
+  }
   base +=
     '\n\nℹ️ Sumber metadata-only ditampilkan sebagai metadata dan cuplikan, ' +
     'serta ditautkan ke artikel aslinya.';
@@ -258,6 +267,13 @@ export function formatSyncResult(result) {
     );
   }
   return lines.join('\n');
+}
+
+export function privateModeText() {
+  return (
+    '🔒 Maaf, bot ini hanya untuk penggunaan pribadi pemiliknya.\n\n' +
+    'Terima kasih sudah mampir.'
+  );
 }
 
 export const ERRORS = Object.freeze({

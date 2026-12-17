@@ -100,7 +100,7 @@ function blocksToText(blocks) {
  * Deteksi blok heading penanda bagian khutbah ("Khutbah I", "Khutbah II").
  */
 export function isKhutbahMarker(block) {
-  return /^khutbah\s+(i|ii|1|2)\b/i.test(block.text.trim());
+  return /^khutbah\s+(pertama|kedua|i|ii|1|2)\b/i.test(block.text.trim());
 }
 
 /**
@@ -113,7 +113,7 @@ export function splitKhutbahSections(blocks) {
   const markers = [];
   blocks.forEach((b, i) => {
     if (isKhutbahMarker(b)) {
-      const isTwo = /khutbah\s+(ii|2)\b/i.test(b.text);
+      const isTwo = /khutbah\s+(kedua|ii|2)\b/i.test(b.text);
       markers.push({ index: i, two: isTwo });
     }
   });

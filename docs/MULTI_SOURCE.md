@@ -55,7 +55,7 @@ memakai parameter binding.
   hanya boleh dipakai setelah izin penggunaan konten dipastikan pemilik.
 - `npm run sync:full` tetap khusus indeks penuh NU Online.
 
-### Muhammadiyah (`muhammadiyah`) — metadata-only wajib
+### Muhammadiyah (`muhammadiyah`) — metadata-only secara bawaan
 
 Temuan audit syarat penggunaan Muhammadiyah.or.id:
 
@@ -66,10 +66,10 @@ Temuan audit syarat penggunaan Muhammadiyah.or.id:
   halaman asli;
 - penerbitan ulang dalam jumlah besar memerlukan izin tertulis.
 
-Konsekuensi implementasi:
+Konsekuensi implementasi (bawaan, tanpa opt-in pemilik bot):
 
-- kebijakan selalu `metadata_only`; `FULL_CONTENT_ENABLED` dan
-  `FULL_CONTENT_SOURCES` tidak pernah membuka isi penuh Muhammadiyah;
+- kebijakan `metadata_only`; `FULL_CONTENT_ENABLED` lama tidak pernah
+  membuka Muhammadiyah;
 - `content`, `khutbah_1`, dan `khutbah_2` selalu `null`;
 - cuplikan dibatasi maksimal 400 karakter;
 - PDF tidak ditampilkan dan handler PDF menolak artikel metadata-only;
@@ -93,10 +93,41 @@ SOURCES_ENABLED=nuonline,muhammadiyah
 # Legacy: hanya membuka NU Online, tidak pernah Muhammadiyah.
 FULL_CONTENT_ENABLED=false
 
-# Opsional, daftar sumber eligible isi penuh. Muhammadiyah tetap ditolak
-# oleh registri walau ditulis di sini.
+# Opt-in eksplisit isi penuh per sumber. Tanpa baris ini semua sumber
+# tetap metadata_only.
 FULL_CONTENT_SOURCES=
+
+# Mode pribadi: bot hanya melayani owner (TELEGRAM_USER_ID).
+PRIVATE_MODE=false
 ```
+
+### Isi penuh opt-in untuk penggunaan pribadi
+
+Pemilik bot dapat membuka isi penuh per sumber secara eksplisit, misalnya
+untuk bot pribadi yang hanya dipakai sendiri:
+
+```env
+PRIVATE_MODE=true
+TELEGRAM_USER_ID=<id-telegram-owner>
+FULL_CONTENT_SOURCES=nuonline,muhammadiyah
+```
+
+Perilakunya:
+
+- `PRIVATE_MODE=true` membatasi seluruh bot hanya untuk owner
+  (`TELEGRAM_USER_ID`, boleh daftar dipisah koma); pengguna lain menerima
+  penolakan singkat. Tanpa owner ID bot tidak dijalankan (fail-closed).
+- Sumber yang disebut di `FULL_CONTENT_SOURCES` menjadi
+  `full_text_allowed`: badan artikel disimpan (`content`,
+  `khutbah_1`/`khutbah_2` dipisah pada penanda Khutbah Pertama/Kedua),
+  ditampilkan penuh di Telegram (terpecah per batas pesan) dengan tombol
+  PDF, dan atribusi penulis/sumber/tautan asli selalu tampil.
+- Artikel lama yang tersimpan metadata-only terisi penuh pada sync
+  berikutnya setelah opt-in; mematikan opt-in lalu sync ulang
+  membersihkan isi tersimpan dan tampilan kembali cuplikan.
+- Ini keputusan pemilik bot: syarat penggunaan sumber (termasuk izin
+  tertulis Muhammadiyah untuk penerbitan ulang jumlah besar) tetap
+  berlaku bila bot dibuka publik atau dibagikan ke orang lain.
 
 Menonaktifkan Muhammadiyah tanpa mengubah kode:
 

@@ -5,6 +5,7 @@
  * Aturan:
  *  - hormati robots.txt per domain;
  *  - kebijakan isi ditentukan per sumber (metadata_only secara bawaan);
+ *  - isi penuh hanya via opt-in eksplisit FULL_CONTENT_SOURCES per sumber;
  *  - FULL_CONTENT_ENABLED lama hanya membuka NU Online;
  *  - satu sumber gagal tidak menggagalkan sumber lain;
  *  - validasi minimal -> parse_failed bila gagal;
@@ -54,12 +55,18 @@ function resolveRecordSource(parsed, config, explicitSource) {
 
 function effectivePolicy(source, config) {
   if (!source) return CONTENT_POLICIES.METADATA_ONLY;
-  if (source.id === 'muhammadiyah' || source.fullContentEligible === false) {
+  if (source.fullContentEligible === false) {
     return CONTENT_POLICIES.METADATA_ONLY;
   }
   if (source.contentPolicy === CONTENT_POLICIES.FULL_TEXT_ALLOWED) {
     return CONTENT_POLICIES.FULL_TEXT_ALLOWED;
   }
+  // Opt-in eksplisit per sumber (FULL_CONTENT_SOURCES) membuka sumber itu,
+  // termasuk Muhammadiyah. Tanpa opt-in, bawaan tetap metadata_only.
+  if ((config?.content?.fullContentSources || []).includes(source.id)) {
+    return CONTENT_POLICIES.FULL_TEXT_ALLOWED;
+  }
+  // Kompatibilitas lama: FULL_CONTENT_ENABLED=true hanya NU Online.
   if (source.id === 'nuonline' && config?.content?.fullContentEnabled) {
     return CONTENT_POLICIES.FULL_TEXT_ALLOWED;
   }
