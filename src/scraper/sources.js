@@ -7,8 +7,10 @@
  * penggunaan pribadi). Tanpa opt-in itu tidak ada sumber yang berubah.
  * Saklar lama FULL_CONTENT_ENABLED=true hanya membuka NU Online.
  * Catatan: syarat Muhammadiyah mewajibkan izin tertulis untuk penerbitan
- * ulang dalam jumlah besar; opt-in adalah keputusan pemilik bot dan syarat
- * sumber tetap berlaku bila bot dibuka publik/dibagikan.
+ * ulang dalam jumlah besar; syarat MUI mewajibkan atribusi sumber dan
+ * konteks yang tidak menyesatkan tanpa izin eksplisit penerbitan ulang isi
+ * penuh massal. Opt-in adalah keputusan pemilik bot dan syarat sumber
+ * tetap berlaku bila bot dibuka publik/dibagikan.
  */
 
 export const CONTENT_POLICIES = Object.freeze({
@@ -44,6 +46,24 @@ export const SOURCE_REGISTRY = Object.freeze([
     enabled: true,
     // Syarat Muhammadiyah melarang pengambilan otomatis berlebihan; pakai
     // jeda dan batas yang lebih kecil daripada sumber existing.
+    requestDelayMs: 3000,
+    maxListingPages: 2,
+    maxArticles: 20,
+  }),
+  Object.freeze({
+    id: 'mui',
+    name: 'MUI',
+    emoji: '🟡',
+    baseUrl: 'https://mui.or.id',
+    listPath: '/info-khutbah',
+    contentPolicy: CONTENT_POLICIES.METADATA_ONLY,
+    // Syarat MUI: penggunaan ulang wajib mencantumkan sumber dan tidak
+    // menyesatkan konteks asli; tidak ada izin eksplisit penerbitan ulang
+    // isi penuh massal, jadi bawaan metadata_only dan isi penuh hanya
+    // lewat opt-in eksplisit FULL_CONTENT_SOURCES.
+    fullContentEligible: true,
+    enabled: true,
+    // Batas sopan sama seperti Muhammadiyah.
     requestDelayMs: 3000,
     maxListingPages: 2,
     maxArticles: 20,

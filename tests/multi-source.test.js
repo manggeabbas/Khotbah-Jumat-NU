@@ -29,9 +29,9 @@ function syncConfig() {
   };
 }
 
-test('config: SOURCES_ENABLED default mengaktifkan NU Online + Muhammadiyah', () => {
+test('config: SOURCES_ENABLED default mengaktifkan NU Online + Muhammadiyah + MUI', () => {
   const cfg = loadConfig({});
-  assert.deepEqual(cfg.scraper.enabledSources.map((s) => s.id), ['nuonline', 'muhammadiyah']);
+  assert.deepEqual(cfg.scraper.enabledSources.map((s) => s.id), ['nuonline', 'muhammadiyah', 'mui']);
   assert.equal(cfg.scraper.sources.find((s) => s.id === 'muhammadiyah').contentPolicy, 'metadata_only');
 });
 
@@ -157,7 +157,7 @@ test('UI: daftar berlabel sumber dan /tentang menyebut sumber aktif', () => {
   });
   assert.match(list, /Amanah — Muhammadiyah/);
   const about = aboutText({ sources: loadConfig({}).scraper.enabledSources });
-  assert.match(about, /NU Online, Muhammadiyah/);
+  assert.match(about, /NU Online, Muhammadiyah, MUI/);
 });
 
 test('migrasi DB lama sintetis: backfill NU, favorit/riwayat utuh, idempoten', () => {
@@ -215,7 +215,7 @@ test('migrasi DB lama sintetis: backfill NU, favorit/riwayat utuh, idempoten', (
   assert.equal(db.prepare('SELECT source_id FROM sync_logs WHERE id = 1').get().source_id, 'nuonline');
   assert.deepEqual(
     db.prepare('SELECT id FROM sources ORDER BY id').all().map((row) => row.id),
-    ['muhammadiyah', 'nuonline'],
+    ['muhammadiyah', 'mui', 'nuonline'],
   );
   const indexes = db.prepare("SELECT name FROM sqlite_master WHERE type = 'index'").all().map((r) => r.name);
   assert.ok(indexes.includes('articles_source_canonical_key'));

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
  * CLI sinkronisasi manual: `npm run sync` atau `npm run sync -- muhammadiyah`
+ * (sumber lain: `nuonline`, `mui`)
  */
 import { loadConfig } from '../config.js';
 import { loadEnv } from '../loadEnv.js';

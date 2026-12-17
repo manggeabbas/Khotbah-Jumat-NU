@@ -2,9 +2,21 @@
 
 Format mengikuti Keep a Changelog; versi mengikuti Semantic Versioning.
 
-## [Unreleased] — Multi-sumber NU Online + Muhammadiyah
+## [Unreleased] — Multi-sumber NU Online + Muhammadiyah + MUI
 
 ### Added
+- Sumber MUI (`mui`, 🟡): adapter arsip `mui.or.id/info-khutbah`
+  (paginasi `?per_page=20&page=N`, jeda min 3 detik, maks 2 halaman,
+  maks 20 artikel/siklus), filter khusus khutbah Jumat (toleran typo
+  "Khubah Jumat"; Idul Fitri/Iduladha/gerhana/nikah ditolak), parser
+  metadata (penulis pola "Oleh:" dibersihkan dari jabatan MUI, tanggal
+  Indonesia + jam WIB, kategori Khutbah, cuplikan maks 400, og:image).
+  Bawaan `metadata_only`; isi penuh (penanda Khutbah I/II) hanya opt-in
+  eksplisit `FULL_CONTENT_SOURCES` pemilik bot, saklar lama
+  `FULL_CONTENT_ENABLED` tidak pernah membuka MUI. `SOURCES_ENABLED`
+  default kini `nuonline,muhammadiyah,mui`; rollback tanpa MUI:
+  `SOURCES_ENABLED=nuonline,muhammadiyah`. Menu sumber, filter
+  Cari/Terbaru, `/sync mui`, dan CLI sync bekerja lewat registri.
 - Menu sumber di awal: `/start` dan menu utama menampilkan Semua Sumber
   (bila >1 sumber aktif) plus tombol tiap sumber aktif dari
   `SOURCES_ENABLED`; submenu per sumber untuk Cari/Terbaru terfilter

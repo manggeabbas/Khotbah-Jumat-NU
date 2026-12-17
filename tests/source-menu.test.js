@@ -130,11 +130,12 @@ test('menu sumber: keyboard dinamis dari sumber aktif + admin', () => {
   const flat = kb.inline_keyboard.flat();
   assert.deepEqual(
     flat.map((b) => b.callback_data),
-    ['src:all', 'src:nuonline', 'src:muhammadiyah', 'menu:fav', 'menu:history', 'menu:about', 'menu:admin'],
+    ['src:all', 'src:nuonline', 'src:muhammadiyah', 'src:mui', 'menu:fav', 'menu:history', 'menu:about', 'menu:admin'],
   );
   assert.match(flat[0].text, /Semua Sumber/);
   assert.match(flat[1].text, /🟢 NU Online/);
   assert.match(flat[2].text, /🔵 Muhammadiyah/);
+  assert.match(flat[3].text, /🟡 MUI/);
 
   // Satu sumber aktif: tanpa Semua Sumber, tombol sumbernya tetap tampil.
   const single = mainMenuKeyboard({ sources: enabledSources(botConfig({ SOURCES_ENABLED: 'nuonline' })) });
@@ -145,9 +146,9 @@ test('menu sumber: keyboard dinamis dari sumber aktif + admin', () => {
 
   // Sumber masa depan tinggal ditambah ke daftar: dua tombol per baris.
   const future = mainMenuKeyboard({
-    sources: [...sources, { id: 'mui', name: 'MUI', emoji: '🟣' }],
+    sources: [...sources, { id: 'elipski', name: 'ELIPSKI', emoji: '🟣' }],
   });
-  assert.ok(future.inline_keyboard.flat().some((b) => b.callback_data === 'src:mui'));
+  assert.ok(future.inline_keyboard.flat().some((b) => b.callback_data === 'src:elipski'));
 });
 
 test('submenu sumber: label Cari/Terbaru per sumber dan Semua', () => {

@@ -6,11 +6,13 @@ import { createFetchClient } from './fetchClient.js';
 import { createRobotsGuard } from './robots.js';
 import { createNuOnlineScraper } from './nuonline.js';
 import { createMuhammadiyahScraper } from './muhammadiyah.js';
+import { createMuiScraper } from './mui.js';
 import { SOURCE_REGISTRY } from './sources.js';
 
 const FACTORIES = {
   nuonline: createNuOnlineScraper,
   muhammadiyah: createMuhammadiyahScraper,
+  mui: createMuiScraper,
 };
 
 export function createSourceAdapter({ config, logger, source, fetchImpl } = {}) {

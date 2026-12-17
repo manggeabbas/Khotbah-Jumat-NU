@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto';
 import { ScraperError } from '../utils/errors.js';
 import { isAllowedArticleUrl, normalizeUrl, parseIndonesianDate } from './parser.js';
 import { isAllowedMuhammadiyahUrl, parseMuhammadiyahDate } from './muhammadiyah.js';
+import { isAllowedMuiUrl, parseMuiDate } from './mui.js';
 import { CONTENT_POLICIES, SOURCE_BY_ID } from './sources.js';
 import { dedupeKeyFor } from '../utils/dedupe.js';
 
@@ -62,7 +63,7 @@ function effectivePolicy(source, config) {
     return CONTENT_POLICIES.FULL_TEXT_ALLOWED;
   }
   // Opt-in eksplisit per sumber (FULL_CONTENT_SOURCES) membuka sumber itu,
-  // termasuk Muhammadiyah. Tanpa opt-in, bawaan tetap metadata_only.
+  // termasuk Muhammadiyah dan MUI. Tanpa opt-in, bawaan tetap metadata_only.
   if ((config?.content?.fullContentSources || []).includes(source.id)) {
     return CONTENT_POLICIES.FULL_TEXT_ALLOWED;
   }
@@ -77,6 +78,7 @@ function isUrlAllowedForSource(url, source, adapter) {
   if (adapter?.scraper?.isAllowedUrl) return adapter.scraper.isAllowedUrl(url);
   if (adapter?.isAllowedUrl) return adapter.isAllowedUrl(url);
   if (source?.id === 'muhammadiyah') return isAllowedMuhammadiyahUrl(url, source.baseUrl);
+  if (source?.id === 'mui') return isAllowedMuiUrl(url, source.baseUrl);
   return isAllowedArticleUrl(url, source?.baseUrl);
 }
 
@@ -273,7 +275,9 @@ export function createSyncService({
               candidate.published_at ||
               (source.id === 'muhammadiyah'
                 ? parseMuhammadiyahDate(candidate.dateText)
-                : parseIndonesianDate(candidate.dateText)) ||
+                : source.id === 'mui'
+                  ? parseMuiDate(candidate.dateText)
+                  : parseIndonesianDate(candidate.dateText)) ||
               null,
             source: source.name,
             source_id: source.id,

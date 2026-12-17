@@ -1,7 +1,7 @@
 # Bot Khutbah Jumat (Telegram)
 
 Bot Telegram untuk **mencari, membaca, dan mengekspor (PDF)** materi khutbah
-Jumat dari **NU Online** dan **Muhammadiyah** (metadata-only). Dibangun dengan Node.js (ESM), database **SQLite
+Jumat dari **NU Online**, **Muhammadiyah**, dan **MUI** (metadata-only). Dibangun dengan Node.js (ESM), database **SQLite
 lokal**, dan **Telegram Long Polling** — tanpa VPS, webhook, domain, server
 publik, atau layanan database cloud. Development di Linux, production di
 **Android + Termux**.
@@ -19,12 +19,12 @@ publik, atau layanan database cloud. Development di Linux, production di
 ## Tujuan
 
 Memudahkan pengguna menemukan materi khutbah Jumat berdasarkan tema, tanpa
-mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muhammadiyah).
+mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muhammadiyah/MUI).
 
 ## Fitur
 
 - `/start`, `/help`, `/menu`, `/latest`, `/search`, `/tentang`.
-- **Menu sumber di awal**: pilih Semua Sumber, NU Online, atau Muhammadiyah
+- **Menu sumber di awal**: pilih Semua Sumber, NU Online, Muhammadiyah, atau MUI
   (tombol dibangun dinamis dari `SOURCES_ENABLED`); Cari dan Terbaru lalu
   terfilter per sumber. Favorit/Riwayat tetap campuran semua sumber dengan
   label sumber di tiap item. `/latest` dan `/search` langsung = Semua Sumber.
@@ -37,7 +37,7 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muh
 - **PDF** A4 (Unicode + Arab + harakat) — hanya artikel `full_text_allowed`
   (sumber yang di-opt-in pemilik bot di `FULL_CONTENT_SOURCES`).
 - **Scraper multi-sumber** terjadwal (default 6 jam): NU Online +
-  Muhammadiyah, berurutan per sumber, robots per domain; bawaan
+  Muhammadiyah + MUI, berurutan per sumber, robots per domain; bawaan
   metadata-only, isi penuh hanya via opt-in per sumber.
 - **Admin** (`/status`, `/stat`, `/sync`, `/admin`) untuk owner.
 - Error handling, retry/backoff, robots.txt, rate limit.
@@ -47,7 +47,7 @@ mencari manual di website, dengan selalu mencantumkan sumber asli (NU Online/Muh
 ```
 Telegram  ⇄  Telegraf (Long Polling)  ⇄  Node.js  ⇄  SQLite (data/khutbah.db)
                                              │
-NU Online/Muhammadiyah → Adapter → SQLite articles        │
+NU Online/Muhammadiyah/MUI → Adapter → SQLite articles        │
 Scheduler → Scraper → SQLite                 │
 SQLite articles.content → PDF → Telegram      │
 ```
@@ -85,10 +85,10 @@ npm start         # jalankan bot
 | `TELEGRAM_BOT_TOKEN` | ya | Token bot (rahasia) |
 | `TELEGRAM_USER_ID` | ya | ID Telegram owner/admin (non-rahasia, numerik) |
 | `SQLITE_DB_PATH` | tidak | Path database (default `data/khutbah.db`) |
-| `SOURCES_ENABLED` | tidak | Default `nuonline,muhammadiyah` |
+| `SOURCES_ENABLED` | tidak | Default `nuonline,muhammadiyah,mui` |
 | `PRIVATE_MODE` | tidak | `false` default; `true` = bot hanya untuk owner (`TELEGRAM_USER_ID`) |
 | `FULL_CONTENT_ENABLED` | tidak | `false` default; saklar lama, hanya membuka NU Online |
-| `FULL_CONTENT_SOURCES` | tidak | Opt-in eksplisit isi penuh per sumber, mis. `nuonline,muhammadiyah` |
+| `FULL_CONTENT_SOURCES` | tidak | Opt-in eksplisit isi penuh per sumber, mis. `nuonline,muhammadiyah,mui` |
 | `SCRAPE_INTERVAL_HOURS`, `MAX_SEARCH_RESULTS`, `MAX_HISTORY`, `SCRAPER_*` | tidak | Tuning |
 
 Validasi tanpa menampilkan nilai: `npm run check:env`.
@@ -128,6 +128,7 @@ bot berjalan, gunakan `sqlite3 data/khutbah.db ".backup backup/khutbah.db"`
 ```bash
 npm run sync               # semua sumber aktif (berurutan)
 npm run sync -- muhammadiyah # satu sumber metadata-only
+npm run sync -- mui           # satu sumber metadata-only
 npm run sync:full          # indeks penuh: seluruh halaman listing + semua artikel
 npm run sync:full -- --max=300   # batasi jumlah artikel (uji coba)
 npm run sync:full -- --refresh   # paksa ambil ulang walau sudah tersimpan
@@ -136,8 +137,9 @@ npm run smoke:scraper      # live smoke terbatas (1 halaman, 2 artikel) + cleanu
 
 Alur: listing → discovery URL → adapter sumber → validator → dedup/upsert →
 `articles`. NU Online dari `islam.nu.or.id/khutbah/`; Muhammadiyah dari arsip
-tag khutbah yang difilter khusus Jumat dan hanya menyimpan metadata +
-cuplikan maks 400 karakter + tautan asli. Semua sumber menghormati robots,
+tag khutbah dan MUI dari arsip `mui.or.id/info-khutbah`, keduanya difilter
+khusus Jumat dan hanya menyimpan metadata + cuplikan maks 400 karakter +
+tautan asli. Semua sumber menghormati robots,
 rate limit, timeout, retry terbatas, dan batas crawling per sumber.
 
 ### Mengisi database dari nol (indeks penuh)
@@ -190,7 +192,7 @@ baca/PDF tetap berjalan dari data tersimpan.
 ## Admin
 
 Owner (`TELEGRAM_USER_ID`) dapat mengakses `/status`, `/stat`, `/sync`,
-`/sync nuonline`, `/sync muhammadiyah`, `/admin`.
+`/sync nuonline`, `/sync muhammadiyah`, `/sync mui`, `/admin`.
 `/status` menampilkan **`SQLite OK`** (atau `GAGAL`) untuk status database. User
 biasa ditolak dengan aman. Tidak ada credential yang ditampilkan.
 

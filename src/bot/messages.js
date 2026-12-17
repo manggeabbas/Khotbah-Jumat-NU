@@ -1,6 +1,7 @@
 /**
  * Pembentuk teks pesan Telegram (pure functions, mudah dites).
  */
+import { SOURCE_BY_ID, SOURCE_REGISTRY } from '../scraper/sources.js';
 
 const MONTHS_ID = [
   'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -65,7 +66,7 @@ export function unknownCommandText() {
 }
 
 export function sourceLabel(article) {
-  return article?.source || (article?.source_id === 'muhammadiyah' ? 'Muhammadiyah' : 'NU Online');
+  return article?.source || SOURCE_BY_ID[article?.source_id]?.name || 'NU Online';
 }
 
 function listItem(item, index) {
@@ -77,7 +78,9 @@ export function aboutText({ fullContentEnabled = false, sources = null } = {}) {
     .filter((source) => source.enabled !== false)
     .map((source) => source.name || source)
     .filter(Boolean);
-  const sourceText = names.length > 0 ? names.join(', ') : 'NU Online, Muhammadiyah';
+  const sourceText = names.length > 0
+    ? names.join(', ')
+    : SOURCE_REGISTRY.filter((source) => source.enabled).map((source) => source.name).join(', ');
   let base =
     '🕌 BOT KHUTBAH JUMAT\n\n' +
     'Bot ini membantu mencari dan membaca\n' +

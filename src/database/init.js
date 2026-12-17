@@ -82,6 +82,7 @@ export function migrateMultiSource(db) {
     UPDATE articles
     SET source_id = CASE
           WHEN lower(source) = 'muhammadiyah' THEN 'muhammadiyah'
+          WHEN lower(source) = 'mui' THEN 'mui'
           ELSE 'nuonline'
         END
     WHERE source_id IS NULL OR trim(source_id) = '' OR source_id = 'nuonline';
